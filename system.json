@@ -2,7 +2,7 @@
   "id": "wings-of-relience",
   "title": "The Wings of Relience",
   "description": "Sistema de rol táctico estilo Beat'em up y Fighting Games.",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14"
@@ -25,7 +25,7 @@
     "distance": 1,
     "units": "casillas"
   },
-  "initiative": "2d6 + @attributes.agility.value",
+  "initiative": "0",
   "primaryTokenAttribute": "resources.hp",
   "secondaryTokenAttribute": "resources.pa",
   "url": "https://github.com/Arcticzx/Wings-of-Relience",

@@ -1,709 +1,1013 @@
-<div class="wor">
+<div class="wor-sheet">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,700&family=Exo+2:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap');
 
-.wor {
-  --bg: #090c12;
-  --panel: #111722;
-  --panel-2: #161f2e;
-  --panel-3: #1c283b;
-  --platinum: #e2e8f0;
-  --silver: #94a3b8;
-  --muted: #64748b;
-  --line: rgba(148, 163, 184, 0.24);
-  --line-bright: rgba(226, 232, 240, 0.45);
-  --crimson: #ff2e55;
-  --crimson-d: #9e1432;
-  --cyan: #00e5ff;
-  --cyan-d: #0284c7;
-  --gold: #ffb703;
-  --gold-d: #b45309;
-  --emerald: #10b981;
-  --violet: #a855f7;
-  --display: 'Chakra Petch', 'Segoe UI', sans-serif;
-  --body: 'Exo 2', 'Segoe UI', Roboto, sans-serif;
+.wor-sheet {
+  --sb-bg: #1e2530;
+  --sb-bg-2: #252e3d;
+  --sb-line: #344156;
+  --sb-ink: #edf1f7;
+  --sb-muted: #9aa7bc;
 
-  container-type: inline-size;
-  display: flex; flex-direction: column; gap: 12px;
-  padding: 14px; overflow-y: auto; max-height: 100%;
-  color: var(--platinum); color-scheme: dark;
-  font: 400 13.5px/1.35 var(--body);
-  background:
-    radial-gradient(90% 60% at 10% 0%, rgba(0, 229, 255, 0.09), transparent 60%),
-    radial-gradient(80% 60% at 95% 10%, rgba(255, 46, 85, 0.11), transparent 55%),
-    repeating-linear-gradient(-45deg, rgba(255,255,255,0.015) 0 1px, transparent 1px 10px),
-    var(--bg);
-}
-.wor *, .wor *::before, .wor *::after { box-sizing: border-box; }
-.wor input, .wor select, .wor button { margin: 0; height: auto; box-shadow: none; text-shadow: none; font-family: inherit; }
-.wor label { margin: 0; color: inherit; }
-.wor svg { flex: none; }
+  --hd-bg: #273142;
+  --nav-bg: #1a212c;
 
-/* Paneles biselados estilo HUD post-cyberpunk / platino */
-.wor .wor-panel {
-  position: relative;
-  padding: 12px;
-  background: linear-gradient(165deg, rgba(22, 31, 46, 0.94), rgba(13, 18, 28, 0.98));
-  border: 1px solid var(--line);
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
-}
-.wor .wor-panel::before {
-  content: ""; position: absolute; top: 0; left: 0; width: 34px; height: 2px;
-  background: var(--cyan); box-shadow: 0 0 8px rgba(0, 229, 255, 0.65); pointer-events: none;
-}
+  --surface: #f1f3f6;
+  --card: #ffffff;
+  --border: #cfd6e0;
+  --border-strong: #9aa6b8;
+  --ink: #171d27;
+  --ink-muted: #526075;
 
-.wor .wor-sec-head {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  margin: -2px 0 10px; padding-bottom: 6px;
-  border-bottom: 1px solid var(--line);
-}
-.wor .wor-title {
-  margin: 0; display: inline-flex; align-items: center; gap: 7px;
-  font: 700 15px/1.1 var(--display); text-transform: uppercase; letter-spacing: .08em;
-  color: var(--platinum);
-}
-.wor .wor-title::before {
-  content: ""; width: 4px; height: 14px; background: var(--cyan);
-  box-shadow: 0 0 8px rgba(0, 229, 255, 0.7); transform: skewX(-18deg);
-}
-.wor .wor-title--crimson::before { background: var(--crimson); box-shadow: 0 0 8px rgba(255, 46, 85, 0.7); }
-.wor .wor-title--gold::before { background: var(--gold); box-shadow: 0 0 8px rgba(255, 183, 3, 0.7); }
+  --hp: #c81e1e;
+  --pa: #eab308;
+  --pa-light: #facc15;
+  --conf: #7e22ce;
+  --conf-light: #a855f7;
+  --accent: #2c4a70;
+  --quiebre: #c2410c;
+  --ok: #15803d;
 
-/* ───────── CABECERA FIGHTER HUD ───────── */
-.wor .wor-hud {
+  --head-font: 'Barlow Condensed', 'Segoe UI', sans-serif;
+  --body-font: 'Inter', 'Segoe UI', Roboto, sans-serif;
+
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  gap: 14px; align-items: center;
+  grid-template-columns: 232px minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--ink);
+  color-scheme: light;
+  font: 400 13px/1.4 var(--body-font);
+  background: var(--surface);
+}
+.wor-sheet *, .wor-sheet *::before, .wor-sheet *::after { box-sizing: border-box; }
+.wor-sheet input, .wor-sheet select, .wor-sheet textarea, .wor-sheet button {
+  margin: 0; height: auto; box-shadow: none; text-shadow: none; font-family: inherit;
+}
+.wor-sheet label { margin: 0; color: inherit; }
+
+/* ───────── BARRA LATERAL PERSISTENTE (ESTILO PF2E) ───────── */
+.wor-sheet .wor-sidebar {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 10px 12px 14px;
+  background: var(--sb-bg);
+  color: var(--sb-ink);
+  border-right: 1px solid #0f141c;
+  overflow-y: auto;
+  color-scheme: dark;
+}
+.wor-sheet .wor-brand {
+  padding-bottom: 8px;
+  border-bottom: 2px solid #991b1b;
+  text-align: center;
+  font: 700 18px/1 var(--head-font);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #f8fafc;
+}
+.wor-sheet .wor-brand small {
+  display: block; margin-top: 2px;
+  font: 600 9.5px/1 var(--body-font);
+  letter-spacing: .16em;
+  color: var(--sb-muted);
+}
+
+.wor-sheet .wor-sb-block {
+  padding: 8px 9px;
+  background: var(--sb-bg-2);
+  border: 1px solid var(--sb-line);
+  border-radius: 3px;
+}
+.wor-sheet .wor-sb-label {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 5px;
+  font: 700 12px/1 var(--head-font);
+  text-transform: uppercase; letter-spacing: .08em;
+  color: var(--sb-muted);
+}
+.wor-sheet .wor-sb-label--hp { color: #fca5a5; }
+.wor-sheet .wor-sb-label--pa { color: var(--pa-light); }
+.wor-sheet .wor-sb-label--conf { color: #d8b4fe; }
+
+.wor-sheet .wor-sb-vals {
+  display: flex; align-items: center; justify-content: space-between; gap: 5px;
+  margin-bottom: 6px;
+}
+.wor-sheet .wor-sb-num {
+  width: 54px; padding: 3px 4px; text-align: center;
+  border: 1px solid #475569; border-radius: 2px;
+  background: #131822; color: #fff;
+  font: 700 16px/1.1 var(--body-font); font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield; appearance: textfield;
+}
+.wor-sheet .wor-sb-num::-webkit-inner-spin-button, .wor-sheet .wor-sb-num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.wor-sheet .wor-sb-max { font: 600 13px/1 var(--body-font); color: var(--sb-muted); font-variant-numeric: tabular-nums; }
+
+.wor-sheet .wor-bar-track {
+  height: 7px; width: 100%; background: #11161f; border-radius: 2px; overflow: hidden;
+  border: 1px solid #344156;
+}
+.wor-sheet .wor-bar-hp { height: 100%; background: var(--hp); transition: width .2s ease; }
+
+.wor-sheet .wor-pips { display: flex; gap: 2px; height: 8px; }
+.wor-sheet .wor-pip {
+  flex: 1; background: #11161f; border: 1px solid #3a475c; border-radius: 1px;
+}
+.wor-sheet .wor-pip--pa.active { background: var(--pa-light); border-color: var(--pa); }
+.wor-sheet .wor-pip--conf.active { background: var(--conf-light); border-color: var(--conf); }
+
+.wor-sheet .wor-reset-btn {
+  padding: 2px 6px; cursor: pointer;
+  border: 1px solid var(--pa); border-radius: 2px;
+  background: rgba(234, 179, 8, 0.14); color: var(--pa-light);
+  font: 600 10.5px/1.2 var(--body-font);
+}
+.wor-sheet .wor-reset-btn:hover { background: var(--pa); color: #111827; }
+
+.wor-sheet .wor-sb-stats {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+}
+.wor-sheet .wor-sb-stat {
+  padding: 6px 4px; text-align: center;
+  background: #171d27; border: 1px solid var(--sb-line); border-radius: 2px;
+}
+.wor-sheet .wor-sb-stat small {
+  display: block; font: 700 10.5px/1 var(--head-font); letter-spacing: .06em;
+  text-transform: uppercase; color: var(--sb-muted);
+}
+.wor-sheet .wor-sb-stat b {
+  display: block; margin-top: 2px;
+  font: 700 18px/1 var(--body-font); color: #fff; font-variant-numeric: tabular-nums;
+}
+
+.wor-sheet .wor-sb-actions { display: flex; flex-direction: column; gap: 5px; }
+.wor-sheet .wor-sb-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+
+.wor-sheet .wor-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 6px 9px; border-radius: 3px; cursor: pointer;
+  border: 1px solid var(--bdr, #475569);
+  background: var(--bg, #334155); color: var(--fg, #fff);
+  font: 600 12px/1.2 var(--body-font);
+  transition: filter .12s;
+}
+.wor-sheet .wor-btn:hover { filter: brightness(1.1); }
+.wor-sheet .wor-btn--full { width: 100%; }
+.wor-sheet .wor-btn--guard { --bg: #334155; --bdr: #475569; --fg: #f8fafc; }
+.wor-sheet .wor-btn--parry { --bg: #eab308; --bdr: #ca8a04; --fg: #111827; font-weight: 700; }
+.wor-sheet .wor-btn--quiebre { --bg: #c2410c; --bdr: #ea580c; --fg: #fff; }
+.wor-sheet .wor-btn--burla { --bg: #7e22ce; --bdr: #9333ea; --fg: #fff; }
+.wor-sheet .wor-btn--conf { --bg: #581c87; --bdr: #7e22ce; --fg: #f3e8ff; }
+.wor-sheet .wor-btn--primary { --bg: #1e293b; --bdr: #0f172a; --fg: #fff; }
+.wor-sheet .wor-btn--accent { --bg: #991b1b; --bdr: #7f1d1d; --fg: #fff; }
+.wor-sheet .wor-btn--light { --bg: #fff; --bdr: #cbd5e1; --fg: #1e293b; }
+.wor-sheet .wor-btn--sm { padding: 4px 8px; font-size: 11.5px; }
+.wor-sheet .wor-btn--danger { --bg: #fff; --bdr: #fca5a5; --fg: #b91c1c; }
+.wor-sheet .wor-btn--danger:hover { --bg: #dc2626; --bdr: #b91c1c; --fg: #fff; filter: none; }
+
+.wor-sheet .wor-combo-box {
+  display: flex; align-items: flex-start; gap: 7px; padding: 7px 8px; cursor: pointer;
+  background: #171d27; border: 1px solid var(--sb-line); border-radius: 3px;
+  color: var(--sb-ink); font-size: 12px;
+}
+.wor-sheet .wor-combo-box:has(input:checked) {
+  background: #450a0a; border-color: #dc2626; color: #fee2e2;
+}
+.wor-sheet .wor-combo-box input { margin-top: 2px; cursor: pointer; }
+.wor-sheet .wor-combo-box small { display: block; color: #fca5a5; font-size: 11px; margin-top: 2px; }
+
+/* ───────── ÁREA PRINCIPAL DERECHA ───────── */
+.wor-sheet .wor-main {
+  display: flex; flex-direction: column; min-width: 0; height: 100%; overflow: hidden;
+  background: var(--surface);
+}
+
+/* Cabecera superior */
+.wor-sheet .wor-header {
+  display: flex; justify-content: space-between; align-items: center; gap: 14px;
+  padding: 10px 16px;
+  background: var(--hd-bg); color: #fff;
+  border-bottom: 1px solid #0f141c;
+}
+.wor-sheet .wor-hd-left { flex: 1; min-width: 0; }
+.wor-sheet .wor-char-name {
+  width: 100%; padding: 1px 0 3px;
+  border: 0; border-bottom: 1px solid rgba(255,255,255,0.25); border-radius: 0;
+  background: transparent; color: #fff;
+  font: 700 24px/1.1 var(--head-font); letter-spacing: .03em;
+}
+.wor-sheet .wor-char-name:focus-visible { outline: none; border-bottom-color: #fff; }
+.wor-sheet .wor-char-sub {
+  margin-top: 4px; display: flex; flex-wrap: wrap; gap: 10px;
+  font-size: 11.5px; color: #cbd5e1;
+}
+.wor-sheet .wor-char-sub strong { color: #fff; }
+
+.wor-sheet .wor-hd-prog {
+  display: flex; align-items: center; gap: 10px; flex: none;
+}
+.wor-sheet .wor-wings-badge {
+  min-width: 58px; padding: 5px 8px; text-align: center;
+  background: #171e29; border: 1px solid #64748b; border-radius: 4px;
+}
+.wor-sheet .wor-wings-badge small {
+  display: block; font: 700 10px/1 var(--head-font); letter-spacing: .08em;
+  text-transform: uppercase; color: #cbd5e1;
+}
+.wor-sheet .wor-wings-input {
+  width: 40px; margin-top: 2px; padding: 0; text-align: center;
+  border: 0; background: transparent; color: #fff;
+  font: 700 20px/1.1 var(--body-font); font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield; appearance: textfield;
+}
+.wor-sheet .wor-wings-input::-webkit-inner-spin-button, .wor-sheet .wor-wings-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+.wor-sheet .wor-xp-box { width: 138px; }
+.wor-sheet .wor-xp-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 4px;
+  font-size: 11px; color: #cbd5e1; margin-bottom: 4px;
+}
+.wor-sheet .wor-xp-input {
+  width: 44px; padding: 1px 3px; text-align: center;
+  border: 1px solid #475569; border-radius: 2px;
+  background: #131822; color: #fff; font: 600 12px/1.1 var(--body-font);
+  -moz-appearance: textfield; appearance: textfield;
+}
+.wor-sheet .wor-xp-input::-webkit-inner-spin-button, .wor-sheet .wor-xp-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+.wor-sheet .wor-xp-track { height: 6px; background: #131822; border-radius: 2px; overflow: hidden; border: 1px solid #475569; }
+.wor-sheet .wor-xp-fill { height: 100%; background: #38bdf8; transition: width .2s ease; }
+
+/* Pestañas horizontales limpias */
+.wor-sheet .wor-nav {
+  display: flex; gap: 2px; padding: 0 12px;
+  background: var(--nav-bg);
+  border-bottom: 1px solid #0f141c;
+  overflow-x: auto;
+}
+.wor-sheet .wor-tab {
+  padding: 8px 14px 7px;
+  border: 0; border-bottom: 3px solid transparent;
+  color: #aeb9cb; text-decoration: none; cursor: pointer; white-space: nowrap;
+  font: 700 13px/1 var(--head-font); text-transform: uppercase; letter-spacing: .07em;
+  transition: color .12s, background .12s;
+}
+.wor-sheet .wor-tab:hover { color: #fff; background: rgba(255,255,255,0.05); }
+.wor-sheet .wor-tab.active {
+  color: #fff;
+  background: rgba(255,255,255,0.08);
+  border-bottom-color: var(--pa-light);
+}
+
+/* Contenido scrollable sobre superficie clara legible */
+.wor-sheet .wor-content {
+  flex: 1; overflow-y: auto; padding: 14px 16px 18px;
+}
+.wor-sheet .wor-page:not(.active) { display: none; }
+.wor-sheet .wor-page { display: flex; flex-direction: column; gap: 14px; }
+
+/* Títulos de sección y tarjetas limpias */
+.wor-sheet .wor-sec {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 4px;
   padding: 12px 14px;
-  background:
-    linear-gradient(125deg, rgba(255, 46, 85, 0.14) 0%, rgba(17, 23, 34, 0.96) 40%, rgba(0, 229, 255, 0.12) 100%);
-  border: 1px solid var(--line-bright);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 8px 24px rgba(0,0,0,0.45);
-  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
 }
-.wor .wor-portrait-wrap {
-  position: relative; width: 92px; height: 92px;
-  background: #06080d; border: 1px solid var(--cyan);
-  box-shadow: 0 0 14px rgba(0, 229, 255, 0.22);
-  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
-  overflow: hidden; cursor: pointer;
+.wor-sheet .wor-sec-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  margin-bottom: 10px; padding-bottom: 6px;
+  border-bottom: 2px solid #273142;
 }
-.wor .wor-portrait { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s, filter .2s; }
-.wor .wor-portrait-wrap:hover .wor-portrait { transform: scale(1.05); filter: brightness(1.12); }
-.wor .wor-portrait-tag {
-  position: absolute; bottom: 0; left: 0; right: 0; padding: 1px 4px;
-  background: rgba(9, 12, 18, 0.85); color: var(--cyan); text-align: center;
-  font: 700 9.5px/1.3 var(--display); letter-spacing: .08em; text-transform: uppercase;
+.wor-sheet .wor-sec-title {
+  margin: 0; font: 700 15px/1 var(--head-font);
+  text-transform: uppercase; letter-spacing: .06em; color: #1e293b;
+}
+.wor-sheet .wor-sec-sub { font-size: 11.5px; color: var(--ink-muted); font-weight: 500; }
+
+/* Inputs estándar sobre fondo claro */
+.wor-sheet .wor-input, .wor-sheet .wor-select, .wor-sheet .wor-textarea {
+  width: 100%; padding: 5px 8px;
+  border: 1px solid var(--border-strong); border-radius: 3px;
+  background: #fff; color: var(--ink);
+  font: 400 13px/1.35 var(--body-font);
+}
+.wor-sheet .wor-input:focus-visible, .wor-sheet .wor-select:focus-visible, .wor-sheet .wor-textarea:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: -1px;
+}
+.wor-sheet .wor-select--auto { width: auto; min-width: 160px; }
+
+/* TAB 1: PERSONAJE */
+.wor-sheet .wor-char-top {
+  display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 14px; align-items: start;
+}
+.wor-sheet .wor-portrait-box {
+  position: relative; width: 116px; height: 116px;
+  border: 2px solid #273142; border-radius: 3px; overflow: hidden; background: #1e2530;
+}
+.wor-sheet .wor-portrait-box img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: pointer; }
+.wor-sheet .wor-portrait-cap {
+  position: absolute; bottom: 0; left: 0; right: 0; padding: 2px 4px; text-align: center;
+  background: rgba(15, 20, 28, 0.78); color: #e2e8f0; font-size: 10px; font-weight: 600;
   pointer-events: none;
 }
 
-.wor .wor-hud-main { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
-.wor .wor-id-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.wor .wor-name {
-  flex: 1; min-width: 180px; padding: 2px 4px 4px;
-  border: 0; border-bottom: 2px solid var(--line-bright); border-radius: 0;
-  background: transparent; color: #fff;
-  font: 700 26px/1.05 var(--display); text-transform: uppercase; letter-spacing: .04em;
+.wor-sheet .wor-arch-panel { display: flex; flex-direction: column; gap: 8px; }
+.wor-sheet .wor-arch-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
+.wor-sheet .wor-field-label {
+  display: block; margin-bottom: 3px;
+  font: 700 11px/1 var(--head-font); text-transform: uppercase; letter-spacing: .06em; color: var(--ink-muted);
 }
-.wor .wor-name::placeholder { color: var(--muted); font-style: italic; }
-.wor .wor-name:focus-visible { outline: none; border-bottom-color: var(--cyan); }
-
-.wor .wor-arch-badge {
-  padding: 4px 12px; border: 1px solid var(--gold);
-  background: linear-gradient(135deg, rgba(255, 183, 3, 0.18), rgba(180, 83, 9, 0.25));
-  color: var(--gold); font: 700 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: .1em;
-  transform: skewX(-12deg);
+.wor-sheet .wor-dice-strip { display: flex; gap: 6px; }
+.wor-sheet .wor-die-pill {
+  padding: 4px 8px; text-align: center;
+  background: #f8fafc; border: 1px solid var(--border); border-radius: 3px;
 }
-.wor .wor-arch-badge span { display: inline-block; transform: skewX(12deg); }
-.wor .wor-arch-badge--empty { border-color: var(--line); background: rgba(255,255,255,0.04); color: var(--silver); }
-
-/* Gauges estilo Fighting Game */
-.wor .wor-gauges { display: grid; grid-template-columns: 1.25fr 1.1fr 1fr; gap: 10px; }
-.wor .wor-gauge-box {
-  padding: 6px 9px 7px;
-  background: rgba(8, 11, 18, 0.8);
-  border: 1px solid var(--line);
-  border-radius: 2px;
+.wor-sheet .wor-die-pill small { display: block; font-size: 9.5px; font-weight: 700; color: var(--ink-muted); }
+.wor-sheet .wor-die-pill b { font-size: 13px; color: var(--ink); }
+.wor-sheet .wor-arch-notes {
+  padding: 7px 10px; background: #f8fafc; border: 1px solid var(--border); border-radius: 3px;
+  font-size: 12px; color: #334155;
 }
-.wor .wor-gauge-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 5px; }
-.wor .wor-g-label { font: 700 11px/1 var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--silver); }
-.wor .wor-g-label--hp { color: #ff6b86; }
-.wor .wor-g-label--pa { color: #facc15; }
-.wor .wor-g-label--conf { color: #c084fc; }
+.wor-sheet .wor-arch-notes p { margin: 0 0 3px; }
+.wor-sheet .wor-arch-notes p:last-child { margin-bottom: 0; }
 
-.wor .wor-g-vals { display: inline-flex; align-items: center; gap: 4px; font: 700 15px/1 var(--display); font-variant-numeric: tabular-nums; }
-.wor .wor-g-input {
-  width: 44px; padding: 1px 3px; text-align: center;
-  border: 1px solid var(--line-bright); border-radius: 2px;
-  background: rgba(22, 31, 46, 0.95); color: #fff;
-  font: 700 16px/1.1 var(--display); font-variant-numeric: tabular-nums;
+/* 6 Atributos horizontales estilo PF2E */
+.wor-sheet .wor-attr-grid {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px;
+}
+.wor-sheet .wor-attr-card {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 8px 6px; background: #f8fafc; border: 1px solid var(--border); border-radius: 3px;
+}
+.wor-sheet .wor-attr-btn {
+  border: 0; background: transparent; padding: 0 0 4px; cursor: pointer;
+  font: 700 13px/1 var(--head-font); text-transform: uppercase; letter-spacing: .06em; color: #991b1b;
+}
+.wor-sheet .wor-attr-btn:hover { text-decoration: underline; }
+.wor-sheet .wor-attr-input {
+  width: 52px; padding: 3px 2px; text-align: center;
+  border: 1px solid var(--border-strong); border-radius: 3px;
+  background: #fff; color: var(--ink);
+  font: 700 20px/1.1 var(--body-font); font-variant-numeric: tabular-nums;
   -moz-appearance: textfield; appearance: textfield;
 }
-.wor .wor-g-input::-webkit-inner-spin-button, .wor .wor-g-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-.wor .wor-g-input:focus-visible { outline: 1px solid var(--cyan); }
-.wor .wor-g-max { color: var(--silver); font-size: 13px; }
+.wor-sheet .wor-attr-input::-webkit-inner-spin-button, .wor-sheet .wor-attr-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+.wor-sheet .wor-attr-sub { margin-top: 4px; font-size: 10.5px; color: var(--ink-muted); }
 
-.wor .wor-hp-track {
-  height: 9px; width: 100%; background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 46, 85, 0.45); overflow: hidden; transform: skewX(-16deg);
+/* Telemetría rápida */
+.wor-sheet .wor-stat-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.wor-sheet .wor-stat-tile {
+  padding: 8px; text-align: center;
+  background: #f8fafc; border: 1px solid var(--border); border-radius: 3px;
 }
-.wor .wor-hp-fill {
-  height: 100%; background: linear-gradient(90deg, #ff2e55 0%, #ff6b35 65%, #ffb703 100%);
-  box-shadow: 0 0 10px rgba(255, 46, 85, 0.6); transition: width .25s ease;
-}
+.wor-sheet .wor-stat-tile small { display: block; font: 700 11px/1 var(--head-font); text-transform: uppercase; color: var(--ink-muted); }
+.wor-sheet .wor-stat-tile b { display: block; margin-top: 3px; font: 700 19px/1 var(--body-font); color: var(--ink); }
+.wor-sheet .wor-stat-tile span { display: block; margin-top: 2px; font-size: 10.5px; color: var(--ink-muted); }
 
-.wor .wor-pips { display: flex; gap: 3px; height: 9px; transform: skewX(-16deg); }
-.wor .wor-pip {
-  flex: 1; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(148, 163, 184, 0.25);
-  transition: background .15s, box-shadow .15s;
+/* Gimmicks */
+.wor-sheet .wor-list { display: flex; flex-direction: column; gap: 8px; }
+.wor-sheet .wor-item-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start;
+  padding: 8px 10px; background: #f8fafc; border: 1px solid var(--border); border-radius: 3px;
 }
-.wor .wor-pip--pa.active {
-  background: linear-gradient(180deg, #fde047, #eab308); border-color: #facc15;
-  box-shadow: 0 0 8px rgba(250, 204, 21, 0.55);
-}
-.wor .wor-pip--conf.active {
-  background: linear-gradient(180deg, #c084fc, #9333ea); border-color: #a855f7;
-  box-shadow: 0 0 8px rgba(168, 85, 247, 0.6);
-}
+.wor-sheet .wor-item-fields { display: flex; flex-direction: column; gap: 5px; }
 
-.wor .wor-reset {
-  display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; cursor: pointer;
-  border: 1px solid #facc15; border-radius: 2px; background: rgba(250, 204, 21, 0.14); color: #facc15;
-  transition: background .15s, color .15s, transform .25s;
-}
-.wor .wor-reset:hover { background: #facc15; color: #05080f; transform: rotate(-90deg); }
-
-/* ───────── PESTAÑAS ARCADE ───────── */
-.wor .wor-tabs {
-  display: flex; gap: 6px; padding: 0 4px;
-  border-bottom: 2px solid var(--line);
-}
-.wor .wor-tablink {
-  position: relative; margin-bottom: -2px; padding: 7px 22px 6px;
-  border: 1px solid var(--line); border-bottom: 2px solid transparent;
-  background: rgba(17, 23, 34, 0.75); color: var(--silver);
-  text-decoration: none; cursor: pointer;
-  font: 700 14px/1.2 var(--display); text-transform: uppercase; letter-spacing: .09em;
-  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
-  transition: background .15s, color .15s;
-}
-.wor .wor-tablink:hover { color: #fff; background: rgba(0, 229, 255, 0.12); }
-.wor .wor-tablink.active {
-  background: linear-gradient(135deg, var(--crimson), #c9184a);
-  border-color: var(--crimson); border-bottom-color: var(--gold); color: #fff;
-  box-shadow: 0 0 14px rgba(255, 46, 85, 0.35);
-}
-.wor .wor-page:not(.active) { display: none; }
-
-/* ───────── GRID PRINCIPAL ───────── */
-.wor .wor-body { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 12px; align-items: start; }
-.wor .wor-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-
-/* Selectores & Inputs */
-.wor .wor-select {
-  width: 100%; padding: 6px 28px 6px 10px; cursor: pointer;
-  border: 1px solid var(--line-bright); border-radius: 2px; color: #fff;
-  background: #0c111b url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%2300e5ff'/></svg>") no-repeat right 9px center;
-  font: 600 13.5px/1.3 var(--body); -webkit-appearance: none; -moz-appearance: none; appearance: none;
-}
-.wor .wor-select--inline { width: auto; min-width: 150px; }
-.wor .wor-select:focus-visible { outline: 1px solid var(--cyan); }
-.wor .wor-select option { background: #111722; color: #fff; }
-
-/* Info de Arquetipo */
-.wor .wor-arch-card { margin-top: 9px; padding: 8px 10px; background: rgba(8, 12, 20, 0.72); border: 1px solid var(--line); }
-.wor .wor-dice-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 8px; }
-.wor .wor-die-chip {
-  padding: 4px 2px; text-align: center;
-  background: linear-gradient(180deg, rgba(255, 183, 3, 0.14), rgba(255, 183, 3, 0.04));
-  border: 1px solid rgba(255, 183, 3, 0.4); border-radius: 2px;
-}
-.wor .wor-die-chip small { display: block; font: 700 10px/1 var(--display); color: var(--gold); letter-spacing: .06em; }
-.wor .wor-die-chip b { display: block; margin-top: 2px; font: 700 15px/1.1 var(--display); color: #fff; }
-.wor .wor-note { margin: 4px 0 0; font-size: 12px; line-height: 1.35; color: #cbd5e1; }
-.wor .wor-note strong { color: var(--cyan); }
-
-/* Atributos */
-.wor .wor-attr {
-  display: flex; justify-content: space-between; align-items: center; gap: 8px;
-  padding: 5px 4px; border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-}
-.wor .wor-attr:last-of-type { border-bottom: 0; }
-.wor .wor-attr-roll {
-  display: inline-flex; align-items: center; gap: 8px; cursor: pointer; text-decoration: none;
-  font: 700 14.5px/1.2 var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--platinum);
-  transition: color .15s;
-}
-.wor .wor-attr-roll svg { color: var(--cyan); transition: transform .3s; }
-.wor .wor-attr-roll:hover { color: var(--cyan); }
-.wor .wor-attr-roll:hover svg { transform: rotate(60deg); }
-.wor .wor-attr-num {
-  width: 50px; padding: 3px 2px; text-align: center;
-  border: 1px solid var(--line-bright); border-radius: 2px;
-  background: #0a0e17; color: var(--cyan);
-  font: 700 19px/1.1 var(--display); font-variant-numeric: tabular-nums;
-  -moz-appearance: textfield; appearance: textfield;
-}
-.wor .wor-attr-num::-webkit-inner-spin-button, .wor .wor-attr-num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-.wor .wor-attr-num:focus-visible { outline: 1px solid var(--cyan); }
-
-/* Estadísticas calculadas */
-.wor .wor-plates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.wor .wor-plate {
-  padding: 10px 10px 11px; text-align: center;
-  background: rgba(8, 12, 20, 0.78); border: 1px solid var(--line);
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
-}
-.wor .wor-plate-lab { display: block; font: 700 11.5px/1.2 var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--cyan); }
-.wor .wor-plate b { display: block; margin: 3px 0 2px; font: 700 34px/1 var(--display); color: #fff; font-variant-numeric: tabular-nums; }
-.wor .wor-plate small { font-size: 11.5px; color: var(--silver); }
-
-/* 22 Habilidades */
-.wor .wor-skills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.wor .wor-skill {
-  display: flex; justify-content: space-between; align-items: center; gap: 6px;
-  padding: 6px 9px; border: 1px solid var(--line); border-radius: 2px;
-  background: rgba(9, 13, 21, 0.85); color: var(--platinum); cursor: pointer; text-align: left;
-  font: 600 12.5px/1.2 var(--body); transition: border-color .15s, background .15s, transform .08s;
-}
-.wor .wor-skill:hover { border-color: var(--cyan); background: rgba(0, 229, 255, 0.1); }
-.wor .wor-skill:active { transform: translateY(1px); }
-.wor .wor-skill-mod {
-  flex: none; padding: 1px 6px; border-radius: 2px;
-  background: rgba(0, 229, 255, 0.14); border: 1px solid rgba(0, 229, 255, 0.35);
-  color: var(--cyan); font: 700 11.5px/1.3 var(--display); font-variant-numeric: tabular-nums;
-}
-
-/* ───────── BOTONES ARCADE ───────── */
-.wor .wor-defs { display: flex; flex-direction: column; gap: 7px; }
-.wor .wor-btn {
-  display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; padding: 8px 11px;
-  border: 1px solid var(--bdr, var(--line-bright)); border-radius: 2px; cursor: pointer;
-  background: linear-gradient(135deg, var(--c1, #1e293b), var(--c2, #0f172a)); color: #fff;
-  font: 700 13.5px/1.15 var(--display); text-transform: uppercase; letter-spacing: .06em;
-  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
-  transition: filter .15s, transform .08s, box-shadow .15s;
-}
-.wor .wor-btn:hover { filter: brightness(1.18); box-shadow: 0 0 12px var(--glow, rgba(255,255,255,0.2)); }
-.wor .wor-btn:active { transform: translateY(1px); }
-.wor .wor-btn--guard { --c1: #334155; --c2: #1e293b; --bdr: #64748b; }
-.wor .wor-btn--parry { --c1: #facc15; --c2: #ca8a04; --bdr: #fef08a; --glow: rgba(250, 204, 21, 0.5); color: #090c12; }
-.wor .wor-btn--quiebre { --c1: #ea580c; --c2: #9a3412; --bdr: #fb923c; --glow: rgba(234, 88, 12, 0.45); }
-.wor .wor-btn--burla { --c1: #9333ea; --c2: #581c87; --bdr: #d8b4fe; --glow: rgba(168, 85, 247, 0.5); }
-.wor .wor-btn--create { --c1: #e11d48; --c2: #9f1239; --bdr: #fb7185; --glow: rgba(255, 46, 85, 0.45); }
-.wor .wor-btn--conf { --c1: #7e22ce; --c2: #4c1d95; --bdr: #c084fc; --glow: rgba(168, 85, 247, 0.45); }
-.wor .wor-btn--exec { --c1: #0284c7; --c2: #0c4a6e; --bdr: #38bdf8; --glow: rgba(0, 229, 255, 0.35); margin-top: 8px; }
-.wor .wor-btn--finisher { --c1: #dc2626; --c2: #7f1d1d; --bdr: #f87171; --glow: rgba(255, 46, 85, 0.45); margin-top: 8px; }
-.wor .wor-btn--sm { width: auto; padding: 5px 12px; font-size: 12px; }
-
-/* Barra de Control de Combate + Combo Fever */
-.wor .wor-bar {
+/* TAB 2 & 3: ACCIONES Y ESPECIALES */
+.wor-sheet .wor-toolbar {
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
-  padding: 10px 12px; background: linear-gradient(135deg, rgba(22, 31, 46, 0.95), rgba(11, 16, 26, 0.98));
-  border: 1px solid var(--line);
+  padding: 9px 12px; background: var(--card); border: 1px solid var(--border); border-radius: 4px;
 }
-.wor .wor-bar-inline { display: flex; align-items: center; gap: 8px; }
-.wor .wor-bar-inline label { font: 700 12.5px/1.2 var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--silver); }
+.wor-sheet .wor-toolbar-group { display: flex; align-items: center; gap: 8px; }
 
-.wor .wor-combo {
-  display: flex; align-items: center; gap: 10px; padding: 7px 14px; cursor: pointer;
-  border: 1px solid var(--line-bright); border-radius: 2px;
-  background: rgba(10, 14, 23, 0.9); color: var(--platinum);
-  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
-  transition: background .2s, border-color .2s, box-shadow .2s;
+.wor-sheet .wor-cards-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.wor-sheet .wor-action-card {
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: 10px 11px; background: #fbfcfd;
+  border: 1px solid var(--border); border-left: 3px solid #334155; border-radius: 3px;
 }
-.wor .wor-combo:has(input:checked) {
-  border-color: var(--gold);
-  background:
-    repeating-linear-gradient(-45deg, rgba(255, 183, 3, 0.14) 0 6px, rgba(255, 46, 85, 0.28) 6px 12px),
-    linear-gradient(135deg, #881337, #4c0519);
-  color: #fff;
-  box-shadow: 0 0 16px rgba(255, 46, 85, 0.45);
-}
-.wor .wor-combo input {
-  display: grid; place-content: center; width: 17px; height: 17px; flex: none; cursor: pointer;
-  border: 2px solid var(--cyan); border-radius: 2px; background: rgba(0,0,0,0.4);
-  -webkit-appearance: none; appearance: none;
-}
-.wor .wor-combo:has(input:checked) input { border-color: var(--gold); }
-.wor .wor-combo input::after { content: ""; width: 8px; height: 8px; background: var(--gold); transform: scale(0); transition: transform .12s; }
-.wor .wor-combo input:checked::after { transform: scale(1); }
-.wor .wor-combo strong { font: 700 13px/1.1 var(--display); text-transform: uppercase; letter-spacing: .06em; }
-.wor .wor-combo small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--gold); font-weight: 600; }
+.wor-sheet .wor-action-card--atk { border-left-color: #991b1b; }
+.wor-sheet .wor-action-card--spec { border-left-color: #6b21a8; }
 
-/* Tarjetas de Moveset */
-.wor .wor-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.wor .wor-card {
-  position: relative; display: flex; flex-direction: column; justify-content: space-between;
-  padding: 10px 11px 11px 14px;
-  background: linear-gradient(160deg, rgba(16, 23, 36, 0.96), rgba(9, 13, 21, 0.98));
-  border: 1px solid var(--line); border-left: 4px solid var(--stripe, var(--cyan));
-  transition: border-color .15s, transform .1s;
-}
-.wor .wor-card:hover { border-color: var(--line-bright); border-left-color: var(--stripe, var(--cyan)); }
-.wor .wor-card--attack { --stripe: var(--crimson); }
-.wor .wor-card--combo { --stripe: var(--cyan); }
-.wor .wor-card--finisher { --stripe: var(--gold); }
-.wor .wor-card--utility { --stripe: var(--emerald); }
-.wor .wor-card--special { --stripe: var(--violet); }
+.wor-sheet .wor-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.wor-sheet .wor-card-title { font: 700 14.5px/1.2 var(--head-font); letter-spacing: .02em; color: var(--ink); }
+.wor-sheet .wor-card-title a { color: inherit; text-decoration: none; cursor: pointer; }
+.wor-sheet .wor-card-title a:hover { text-decoration: underline; color: #991b1b; }
 
-.wor .wor-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-.wor .wor-card-name { font: 700 15.5px/1.15 var(--display); text-transform: uppercase; letter-spacing: .03em; color: #fff; }
-.wor .wor-card-name a { color: inherit; text-decoration: none; cursor: pointer; }
-.wor .wor-card-name a:hover { color: var(--cyan); }
-
-.wor .wor-cost {
-  display: inline-flex; align-items: baseline; gap: 3px; flex: none; padding: 2px 8px;
-  border: 1px solid var(--cyan); border-radius: 2px;
-  background: rgba(0, 229, 255, 0.12); color: var(--cyan);
-  font: 700 14px/1.1 var(--display); font-variant-numeric: tabular-nums;
+.wor-sheet .wor-pa-pill {
+  flex: none; padding: 2px 7px; border-radius: 3px;
+  background: #fef08a; border: 1px solid #ca8a04; color: #111827;
+  font: 700 11.5px/1.2 var(--body-font); font-variant-numeric: tabular-nums;
 }
-.wor .wor-cost--disc { border-color: var(--emerald); background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
-.wor .wor-cost small { font-size: 10px; opacity: .9; }
+.wor-sheet .wor-pa-pill--disc { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+.wor-sheet .wor-pa-pill--free { background: #e0f2fe; border-color: #0284c7; color: #0c4a6e; }
 
-.wor .wor-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-.wor .wor-tag {
-  padding: 1px 6px; border: 1px solid var(--line); border-radius: 2px;
-  background: rgba(255, 255, 255, 0.04); color: var(--silver);
-  font: 600 10.5px/1.4 var(--display); text-transform: uppercase; letter-spacing: .04em;
+.wor-sheet .wor-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.wor-sheet .wor-tag {
+  padding: 1px 6px; border: 1px solid var(--border); border-radius: 2px;
+  background: #f1f5f9; color: #334155; font-size: 10.5px; font-weight: 600;
 }
-.wor .wor-card-meta { margin: 6px 0 0; font-size: 12px; color: #cbd5e1; line-height: 1.3; }
-.wor .wor-card-meta strong { color: var(--gold); }
+.wor-sheet .wor-card-desc { margin: 6px 0 0; font-size: 12px; color: #475569; line-height: 1.35; }
+.wor-sheet .wor-card-desc strong { color: var(--ink); }
+.wor-sheet .wor-card-foot { display: flex; gap: 6px; margin-top: 8px; }
+.wor-sheet .wor-card-foot .wor-btn--main { flex: 1; }
 
-.wor .wor-card-actions { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
-.wor .wor-card-actions .wor-btn { margin-top: 0; flex: 1; }
-.wor .wor-iconbtn {
-  padding: 7px 10px; border: 1px solid var(--line-bright); border-radius: 2px; cursor: pointer;
-  background: rgba(255, 255, 255, 0.05); color: var(--platinum);
-  font: 700 11.5px/1 var(--display); text-transform: uppercase;
+.wor-sheet .wor-cover-box {
+  position: relative; height: 82px; margin-bottom: 8px; overflow: hidden;
+  border: 1px solid var(--border); border-radius: 3px; background: #1e2530;
 }
-.wor .wor-iconbtn:hover { background: rgba(0, 229, 255, 0.18); border-color: var(--cyan); }
-.wor .wor-iconbtn--del:hover { background: rgba(255, 46, 85, 0.25); border-color: var(--crimson); color: #fff; }
-
-.wor .wor-special-cover {
-  position: relative; height: 78px; margin-bottom: 8px; overflow: hidden;
-  border: 1px solid var(--line); background: #070a10;
-  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
-}
-.wor .wor-special-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.wor .wor-cover-edit {
+.wor-sheet .wor-cover-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wor-sheet .wor-cover-edit {
   position: absolute; right: 5px; bottom: 5px; padding: 2px 7px; cursor: pointer;
-  border: 1px solid var(--cyan); border-radius: 2px;
-  background: rgba(9, 12, 18, 0.85); color: var(--cyan);
-  font: 700 10px/1.2 var(--display); text-transform: uppercase; letter-spacing: .06em;
+  border: 1px solid rgba(255,255,255,0.45); border-radius: 2px;
+  background: rgba(15, 20, 28, 0.82); color: #f8fafc;
+  font-size: 10.5px; font-weight: 600;
 }
-.wor .wor-cover-edit:hover { background: var(--cyan); color: #05080f; }
+.wor-sheet .wor-cover-edit:hover { background: #fff; color: #0f172a; }
 
-.wor .wor-empty {
-  padding: 16px; text-align: center; border: 1px dashed var(--line-bright);
-  color: var(--silver); font: 500 13px/1.4 var(--body); background: rgba(9, 13, 21, 0.5);
+/* TAB 4: HABILIDADES */
+.wor-sheet .wor-skills-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.wor-sheet .wor-skill-row {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: center;
+  padding: 5px 8px; background: #f8fafc; border: 1px solid var(--border); border-radius: 3px;
 }
+.wor-sheet .wor-skill-row.is-prof { background: #fff; border-color: #94a3b8; }
+.wor-sheet .wor-skill-btn {
+  border: 0; background: transparent; padding: 0; text-align: left; cursor: pointer;
+  font: 600 12.5px/1.2 var(--body-font); color: var(--ink);
+}
+.wor-sheet .wor-skill-btn:hover { color: #991b1b; text-decoration: underline; }
+.wor-sheet .wor-skill-badge {
+  padding: 2px 6px; border-radius: 2px; font-size: 11px; font-weight: 600;
+  background: #e2e8f0; color: #334155; font-variant-numeric: tabular-nums;
+}
+.wor-sheet .wor-skill-row.is-prof .wor-skill-badge { background: #1e293b; color: #fff; }
 
-/* Responsive */
-@container (max-width: 680px) {
-  .wor .wor-hud { grid-template-columns: 1fr; }
-  .wor .wor-portrait-wrap { margin: 0 auto; }
-  .wor .wor-gauges { grid-template-columns: 1fr; }
-  .wor .wor-body { grid-template-columns: 1fr; }
+/* TAB 5: PERKS */
+.wor-sheet .wor-perk-pickers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.wor-sheet .wor-perk-picker {
+  padding: 10px; background: #f8fafc; border: 1px solid var(--border); border-radius: 3px;
+  display: flex; flex-direction: column; gap: 7px;
 }
-@container (max-width: 480px) {
-  .wor .wor-actions, .wor .wor-skills { grid-template-columns: 1fr; }
+.wor-sheet .wor-perk-btns { display: flex; gap: 6px; }
+.wor-sheet .wor-perk-item {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start;
+  padding: 8px 10px; background: #f8fafc; border: 1px solid var(--border); border-radius: 3px;
 }
-@media (prefers-reduced-motion: reduce) { .wor *, .wor *::before { transition: none !important; } }
+.wor-sheet .wor-perk-item strong { color: var(--ink); }
+.wor-sheet .wor-perk-item p { margin: 3px 0 0; font-size: 12px; color: #475569; }
+
+/* TAB 6: BIOGRAFÍA */
+.wor-sheet .wor-bio-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.wor-sheet .wor-bio-wide { grid-column: span 2; }
+.wor-sheet .wor-bio-blocks { display: flex; flex-direction: column; gap: 10px; }
+
+.wor-sheet .wor-empty {
+  padding: 14px; text-align: center; border: 1px dashed var(--border-strong); border-radius: 3px;
+  color: var(--ink-muted); font-size: 12.5px; background: #f8fafc;
+}
 </style>
 
-  <!-- CABECERA ARCADE FIGHTER HUD -->
-  <header class="wor-hud">
-    <div class="wor-portrait-wrap">
-      <img class="wor-portrait" src="{{actor.img}}" data-action="editImage" data-field="img" alt="{{actor.name}}" title="Haz clic para cambiar el retrato"/>
-      <span class="wor-portrait-tag">Retrato</span>
+  <!-- BARRA LATERAL PERSISTENTE -->
+  <aside class="wor-sidebar">
+    <div class="wor-brand">
+      Wings of Relience
+      <small>Sistema Táctico</small>
     </div>
 
-    <div class="wor-hud-main">
-      <div class="wor-id-row">
-        <input class="wor-name" name="name" type="text" value="{{actor.name}}" placeholder="NOMBRE DEL LUCHADOR"/>
-        {{#if activeArchetype}}
-        <div class="wor-arch-badge"><span>{{activeArchetype.label}}</span></div>
-        {{else}}
-        <div class="wor-arch-badge wor-arch-badge--empty"><span>Sin Arquetipo</span></div>
-        {{/if}}
+    <!-- HP -->
+    <div class="wor-sb-block">
+      <div class="wor-sb-label wor-sb-label--hp">
+        <span>Salud (HP)</span>
+        <span>{{hpPercent}}%</span>
       </div>
-
-      <div class="wor-gauges">
-        <!-- HP BAR -->
-        <div class="wor-gauge-box">
-          <div class="wor-gauge-top">
-            <span class="wor-g-label wor-g-label--hp">Vitalidad (HP)</span>
-            <div class="wor-g-vals">
-              <input class="wor-g-input" type="number" name="system.resources.hp.value" value="{{system.resources.hp.value}}"/>
-              <span class="wor-g-max">/ {{system.resources.hp.max}}</span>
-            </div>
-          </div>
-          <div class="wor-hp-track">
-            <div class="wor-hp-fill" style="width: {{hpPercent}}%;"></div>
-          </div>
-        </div>
-
-        <!-- PA SEGMENTED METER -->
-        <div class="wor-gauge-box">
-          <div class="wor-gauge-top">
-            <span class="wor-g-label wor-g-label--pa">Acción (PA)</span>
-            <div class="wor-g-vals">
-              <input class="wor-g-input" type="number" name="system.resources.pa.value" value="{{system.resources.pa.value}}" min="0"/>
-              <span class="wor-g-max">/ {{system.resources.pa.max}}</span>
-              <button type="button" class="wor-reset" data-action="resetPA" title="Recargar PA y resetear Combo">
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 0-2.4 5.7"/><path d="M20 4v6h-6"/></svg>
-              </button>
-            </div>
-          </div>
-          <div class="wor-pips">
-            {{#each paSegments}}
-            <span class="wor-pip wor-pip--pa {{#if active}}active{{/if}}"></span>
-            {{/each}}
-          </div>
-        </div>
-
-        <!-- CONFIANZA SUPER METER -->
-        <div class="wor-gauge-box">
-          <div class="wor-gauge-top">
-            <span class="wor-g-label wor-g-label--conf">Confianza</span>
-            <div class="wor-g-vals">
-              <input class="wor-g-input" type="number" name="system.resources.confidence.value" value="{{system.resources.confidence.value}}" min="0" max="10"/>
-              <span class="wor-g-max">/ {{system.resources.confidence.max}}</span>
-            </div>
-          </div>
-          <div class="wor-pips">
-            {{#each confidenceSegments}}
-            <span class="wor-pip wor-pip--conf {{#if active}}active{{/if}}"></span>
-            {{/each}}
-          </div>
-        </div>
+      <div class="wor-sb-vals">
+        <input class="wor-sb-num" type="number" name="system.resources.hp.value" value="{{system.resources.hp.value}}"/>
+        <span class="wor-sb-max">/ {{system.resources.hp.max}}</span>
+      </div>
+      <div class="wor-bar-track">
+        <div class="wor-bar-hp" style="width: {{hpPercent}}%;"></div>
       </div>
     </div>
-  </header>
 
-  <!-- PESTAÑAS -->
-  <nav class="tabs wor-tabs" data-group="primary">
-    <a class="wor-tablink {{#if tabs}}{{tabs.overview.cssClass}}{{else}}active{{/if}}" data-action="tab" data-group="primary" data-tab="overview">Perfil // Stats</a>
-    <a class="wor-tablink {{#if tabs}}{{tabs.combat.cssClass}}{{/if}}" data-action="tab" data-group="primary" data-tab="combat">Arena // Combate</a>
-  </nav>
-
-  <!-- PÁGINA 1: OVERVIEW -->
-  <section class="tab wor-page wor-body {{#if tabs}}{{tabs.overview.cssClass}}{{else}}active{{/if}}" data-group="primary" data-tab="overview">
-    <div class="wor-col">
-      <!-- ARQUETIPO -->
-      <div class="wor-panel">
-        <div class="wor-sec-head">
-          <h3 class="wor-title wor-title--gold">Arquetipo</h3>
-        </div>
-        <select class="wor-select" name="system.archetype">
-          {{#each archetypeOptions}}
-          <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
-          {{/each}}
-        </select>
-
-        {{#if activeArchetype}}
-        <div class="wor-arch-card">
-          <div class="wor-dice-grid">
-            <div class="wor-die-chip"><small>GPL</small><b>{{activeArchetype.diceDisplay.ligero}}</b></div>
-            <div class="wor-die-chip"><small>GPM</small><b>{{activeArchetype.diceDisplay.medio}}</b></div>
-            <div class="wor-die-chip"><small>GPP</small><b>{{activeArchetype.diceDisplay.pesado}}</b></div>
-            <div class="wor-die-chip"><small>L</small><b>{{activeArchetype.diceDisplay.lanzamiento}}</b></div>
-          </div>
-          <p class="wor-note"><strong>Mod. inicial:</strong> {{activeArchetype.initialBonus}}</p>
-          <p class="wor-note"><strong>Pasiva:</strong> {{activeArchetype.passive}}</p>
-        </div>
-        {{/if}}
+    <!-- PA (AMARILLO) -->
+    <div class="wor-sb-block">
+      <div class="wor-sb-label wor-sb-label--pa">
+        <span>Acción (PA)</span>
+        <button type="button" class="wor-reset-btn" data-action="resetPA" title="Recargar PA y resetear Combo">Recargar</button>
       </div>
-
-      <!-- ATRIBUTOS -->
-      <div class="wor-panel">
-        <div class="wor-sec-head">
-          <h3 class="wor-title">Atributos (-1 a 10)</h3>
-        </div>
-        {{#each system.attributes as |attr key|}}
-        <div class="wor-attr">
-          <a class="wor-attr-roll" data-action="rollAttr" data-attr="{{key}}" title="Tirar Prueba de Valor (2d6 + {{attr.label}})">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2l9 5.2v9.6L12 22l-9-5.2V7.2z"/><path d="M12 7l4.5 8h-9z"/></svg>
-            {{attr.label}}
-          </a>
-          <input class="wor-attr-num" type="number" name="system.attributes.{{key}}.value" value="{{attr.value}}" min="-1" max="10"/>
-        </div>
+      <div class="wor-sb-vals">
+        <input class="wor-sb-num" type="number" name="system.resources.pa.value" value="{{system.resources.pa.value}}" min="0"/>
+        <span class="wor-sb-max">/ {{system.resources.pa.max}}</span>
+      </div>
+      <div class="wor-pips">
+        {{#each paSegments}}
+        <span class="wor-pip wor-pip--pa {{#if active}}active{{/if}}"></span>
         {{/each}}
       </div>
     </div>
 
-    <div class="wor-col">
-      <!-- ESTADÍSTICAS CALCULADAS -->
-      <div class="wor-panel">
-        <div class="wor-sec-head">
-          <h3 class="wor-title wor-title--crimson">Telemetría de Combate</h3>
-        </div>
-        <div class="wor-plates">
-          <div class="wor-plate">
-            <span class="wor-plate-lab">Velocidad (VM)</span>
-            <b>{{system.derived.turnVM}}</b>
-            <small>{{#if system.combat.sprintBonus}}Base {{system.derived.vm}} + {{system.combat.sprintBonus}} Sprint{{else}}casillas / turno (mín. 2){{/if}}</small>
-          </div>
-          <div class="wor-plate">
-            <span class="wor-plate-lab">Mitigación (MT)</span>
-            <b>{{system.derived.mt}}</b>
-            <small>[Voluntad / 2] + 2</small>
-          </div>
-        </div>
+    <!-- CONFIANZA (MORADO) -->
+    <div class="wor-sb-block">
+      <div class="wor-sb-label wor-sb-label--conf">
+        <span>Confianza</span>
+        <span>{{system.resources.confidence.value}} / {{system.resources.confidence.max}}</span>
       </div>
-
-      <!-- 22 HABILIDADES -->
-      <div class="wor-panel">
-        <div class="wor-sec-head">
-          <h3 class="wor-title">Habilidades (22)</h3>
-        </div>
-        <div class="wor-skills">
-          {{#each skillsList}}
-          <button type="button" class="wor-skill" data-action="rollSkill" data-skill="{{key}}" title="{{description}} (2d6 {{modDisplay}})">
-            <span>{{name}}</span>
-            <span class="wor-skill-mod">{{attrShort}} {{modDisplay}}</span>
-          </button>
-          {{/each}}
-        </div>
+      <div class="wor-sb-vals">
+        <input class="wor-sb-num" type="number" name="system.resources.confidence.value" value="{{system.resources.confidence.value}}" min="0" max="10"/>
+        <span class="wor-sb-max">/ {{system.resources.confidence.max}}</span>
       </div>
-    </div>
-  </section>
-
-  <!-- PÁGINA 2: COMBATE -->
-  <section class="tab wor-page wor-body {{#if tabs}}{{tabs.combat.cssClass}}{{/if}}" data-group="primary" data-tab="combat">
-    <div class="wor-col">
-      <div class="wor-panel">
-        <div class="wor-sec-head">
-          <h3 class="wor-title wor-title--crimson">Defensa y Reacciones</h3>
-        </div>
-        <div class="wor-defs">
-          <button type="button" class="wor-btn wor-btn--guard" data-action="rollGuard">
-            Guardia Manual (0 PA)
-          </button>
-          <button type="button" class="wor-btn wor-btn--parry" data-action="rollParry">
-            Parry (+1d4 | 1 PA)
-          </button>
-          <button type="button" class="wor-btn wor-btn--quiebre" data-action="useQuiebre">
-            Quiebre (Reacción | 2 PA)
-          </button>
-        </div>
-      </div>
-
-      <div class="wor-panel">
-        <div class="wor-sec-head">
-          <h3 class="wor-title wor-title--gold">Confianza y Táctica</h3>
-        </div>
-        <div class="wor-defs">
-          <button type="button" class="wor-btn wor-btn--burla" data-action="useBurla">
-            Burla (1 PA → +1 Confianza)
-          </button>
-          <button type="button" class="wor-btn wor-btn--conf" data-action="useReroll">
-            Re-roll (-1 Confianza)
-          </button>
-          <button type="button" class="wor-btn wor-btn--conf" data-action="useCancel">
-            Cancel (-1 Confianza)
-          </button>
-        </div>
-        {{#if activeArchetype}}
-        <div class="wor-arch-card">
-          <p class="wor-note"><strong>{{activeArchetype.label}}:</strong> {{activeArchetype.passive}}</p>
-        </div>
-        {{/if}}
+      <div class="wor-pips">
+        {{#each confidenceSegments}}
+        <span class="wor-pip wor-pip--conf {{#if active}}active{{/if}}"></span>
+        {{/each}}
       </div>
     </div>
 
-    <div class="wor-col">
-      <!-- BARRA DE COMBO Y ATRIBUTO DE ATAQUE -->
-      <div class="wor-bar">
-        <div class="wor-bar-inline">
-          <label>Atributo de Ataque:</label>
-          <select class="wor-select wor-select--inline" name="system.combat.attackStat">
-            <option value="technique" {{#if isAtkTechnique}}selected{{/if}}>Técnica</option>
-            <option value="might" {{#if isAtkMight}}selected{{/if}}>Poder</option>
-            <option value="agility" {{#if isAtkAgility}}selected{{/if}}>Agilidad</option>
-          </select>
-        </div>
-        <label class="wor-combo">
-          <input type="checkbox" name="system.combat.inCombo" {{#if system.combat.inCombo}}checked{{/if}}/>
-          <div>
-            <strong>{{#if system.combat.inCombo}}COMBO ACTIVO · {{system.combat.comboHits}} HITS{{else}}EN COMBO (Hit-Confirm / -1 PA / +6 Remate){{/if}}</strong>
-            {{#if system.combat.inCombo}}
-            <small>Conecta auto · Mitigación extra rival: +{{system.derived.comboMitigation}} MT</small>
-            {{/if}}
-          </div>
-        </label>
+    <!-- ESTADÍSTICAS CLAVE -->
+    <div class="wor-sb-stats">
+      <div class="wor-sb-stat">
+        <small>Mitigación</small>
+        <b>{{system.derived.mt}}</b>
       </div>
-
-      <!-- MOVESET UNIVERSAL -->
-      <div class="wor-panel">
-        <div class="wor-sec-head">
-          <h3 class="wor-title wor-title--crimson">Command List // Moveset Universal</h3>
-        </div>
-        <div class="wor-actions">
-          {{#each universalActions}}
-          <div class="wor-card wor-card--{{variant}}">
-            <div>
-              <div class="wor-card-top">
-                <strong class="wor-card-name">{{name}}</strong>
-                <span class="wor-cost {{#if discounted}}wor-cost--disc{{/if}}">{{paCost}} <small>PA</small></span>
-              </div>
-              <div class="wor-tags">
-                {{#each tags as |tag|}}<span class="wor-tag">{{tag}}</span>{{/each}}
-              </div>
-              {{#if dmgPreview}}
-              <p class="wor-card-meta"><strong>Daño si conecta:</strong> {{dmgPreview}}</p>
-              {{/if}}
-              <p class="wor-card-meta">{{effectText}}</p>
-            </div>
-            <button type="button" class="wor-btn {{#if dmgPreview}}wor-btn--finisher{{else}}wor-btn--exec{{/if}}" data-action="useAction" data-action-key="{{key}}">
-              Ejecutar
-            </button>
-          </div>
-          {{/each}}
-        </div>
+      <div class="wor-sb-stat">
+        <small>Velocidad</small>
+        <b>{{system.derived.turnVM}}</b>
       </div>
+    </div>
 
-      <!-- MOVIMIENTOS ESPECIALES -->
-      <div class="wor-panel">
-        <div class="wor-sec-head">
-          <h3 class="wor-title">Movimientos Especiales</h3>
-          <button type="button" class="wor-btn wor-btn--create wor-btn--sm" data-action="createSpecial">+ Nuevo Especial</button>
-        </div>
-        {{#if specialMoves.length}}
-        <div class="wor-actions">
-          {{#each specialMoves}}
-          <div class="wor-card wor-card--special">
-            <div>
-              <div class="wor-special-cover">
-                <img src="{{img}}" alt="{{name}}"/>
-                <button type="button" class="wor-cover-edit" data-action="editSpecialImage" data-item-id="{{id}}" title="Cambiar portada">Portada</button>
-              </div>
-              <div class="wor-card-top">
-                <strong class="wor-card-name"><a data-action="editItem" data-item-id="{{id}}">{{name}}</a></strong>
-                <span class="wor-cost {{#if discounted}}wor-cost--disc{{/if}}">{{effectiveCost}} <small>PA</small></span>
-              </div>
-              <div class="wor-tags">
-                <span class="wor-tag">{{system.balance.label}} ({{system.balance.clampedPoints}})</span>
-                {{#each system.computedTags as |tag|}}<span class="wor-tag">{{tag}}</span>{{/each}}
-              </div>
-              <p class="wor-card-meta">
-                <strong>Valor Base:</strong> {{system.damageBase}}
-                {{#if system.trigger}} · <strong>Gatillo:</strong> {{system.trigger}}{{/if}}
-              </p>
-            </div>
-            <div class="wor-card-actions">
-              <button type="button" class="wor-btn wor-btn--exec" data-action="useSpecial" data-item-id="{{id}}">Ejecutar</button>
-              <button type="button" class="wor-iconbtn" data-action="editItem" data-item-id="{{id}}" title="Editar Movimiento Especial">Editar</button>
-              <button type="button" class="wor-iconbtn wor-iconbtn--del" data-action="deleteItem" data-item-id="{{id}}" title="Eliminar">✕</button>
-            </div>
-          </div>
-          {{/each}}
-        </div>
+    <!-- DEFENSA Y REACCIONES -->
+    <div class="wor-sb-actions">
+      <button type="button" class="wor-btn wor-btn--guard wor-btn--full" data-action="rollGuard">
+        Guardia Manual (2d6 + {{system.derived.guardMod}})
+      </button>
+      <button type="button" class="wor-btn wor-btn--parry wor-btn--full" data-action="rollParry">
+        Parada (+{{system.derived.parryDie}} | 1 PA)
+      </button>
+      <button type="button" class="wor-btn wor-btn--quiebre wor-btn--full" data-action="useQuiebre">
+        Quiebre (Reacción | 2 PA)
+      </button>
+      <button type="button" class="wor-btn wor-btn--burla wor-btn--full" data-action="useBurla">
+        Burla (1 PA → +{{burlaGain}} Conf.)
+      </button>
+      <div class="wor-sb-row">
+        <button type="button" class="wor-btn wor-btn--conf" data-action="useReroll">Re-roll (-1)</button>
+        <button type="button" class="wor-btn wor-btn--conf" data-action="useCancel">Cancel (-1)</button>
+      </div>
+    </div>
+
+    <!-- ESTADO DE COMBO -->
+    <label class="wor-combo-box">
+      <input type="checkbox" name="system.combat.inCombo" {{#if system.combat.inCombo}}checked{{/if}}/>
+      <div>
+        <strong>{{#if system.combat.inCombo}}EN COMBO ({{system.combat.comboHits}} golpes){{else}}En Combo{{/if}}</strong>
+        {{#if system.combat.inCombo}}
+        <small>Mitigación rival: +{{system.derived.comboMitigation}} MT</small>
         {{else}}
-        <div class="wor-empty">Sin Movimientos Especiales. Pulsa "+ Nuevo Especial" para forjar uno en el Laboratorio de Balanceo.</div>
+        <small style="color:#9aa7bc;">Hit-confirm / -1 PA / +6 Remate</small>
         {{/if}}
       </div>
+    </label>
+  </aside>
+
+  <!-- ÁREA PRINCIPAL -->
+  <div class="wor-main">
+    <!-- CABECERA -->
+    <header class="wor-header">
+      <div class="wor-hd-left">
+        <input class="wor-char-name" name="name" type="text" value="{{actor.name}}" placeholder="Nombre del Personaje"/>
+        <div class="wor-char-sub">
+          <span>Arquetipo: <strong>{{#if activeArchetype}}{{activeArchetype.label}}{{else}}Sin asignar{{/if}}</strong></span>
+          <span>ME: <strong>{{specialMoves.length}}/{{system.derived.maxSpecialMoves}}</strong></span>
+          <span>Habilidades: <strong>{{system.derived.proficientSkillCount}}/{{system.derived.maxSkills}}</strong></span>
+        </div>
+      </div>
+
+      <div class="wor-hd-prog">
+        <div class="wor-wings-badge" title="Alas disponibles para canjear Perks">
+          <small>Alas</small>
+          <input class="wor-wings-input" type="number" name="system.progression.wings" value="{{system.progression.wings}}" min="0"/>
+        </div>
+        <div class="wor-xp-box">
+          <div class="wor-xp-row">
+            <span>Progreso</span>
+            <span>
+              <input class="wor-xp-input" type="number" name="system.progression.progress" value="{{system.progression.progress}}" min="0"/> / 100
+            </span>
+          </div>
+          <div class="wor-xp-track">
+            <div class="wor-xp-fill" style="width: {{system.derived.progressPercent}}%;"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- NAVEGACIÓN DE 6 PESTAÑAS -->
+    <nav class="tabs wor-nav" data-group="primary">
+      <a class="wor-tab {{tabs.character.cssClass}}" data-action="tab" data-group="primary" data-tab="character">Personaje</a>
+      <a class="wor-tab {{tabs.actions.cssClass}}" data-action="tab" data-group="primary" data-tab="actions">Acciones</a>
+      <a class="wor-tab {{tabs.specials.cssClass}}" data-action="tab" data-group="primary" data-tab="specials">Especiales</a>
+      <a class="wor-tab {{tabs.skills.cssClass}}" data-action="tab" data-group="primary" data-tab="skills">Habilidades</a>
+      <a class="wor-tab {{tabs.perks.cssClass}}" data-action="tab" data-group="primary" data-tab="perks">Perks</a>
+      <a class="wor-tab {{tabs.biography.cssClass}}" data-action="tab" data-group="primary" data-tab="biography">Biografía</a>
+    </nav>
+
+    <!-- CUERPO SCROLLABLE -->
+    <div class="wor-content">
+
+      <!-- PESTAÑA 1: PERSONAJE -->
+      <section class="tab wor-page {{tabs.character.cssClass}}" data-group="primary" data-tab="character">
+        <div class="wor-sec">
+          <div class="wor-char-top">
+            <div class="wor-portrait-box">
+              <img src="{{actor.img}}" data-action="editImage" data-field="img" alt="{{actor.name}}" title="Haz clic para cambiar la imagen"/>
+              <span class="wor-portrait-cap">Retrato</span>
+            </div>
+
+            <div class="wor-arch-panel">
+              <div class="wor-arch-row">
+                <div>
+                  <label class="wor-field-label">Arquetipo</label>
+                  <select class="wor-select" name="system.archetype">
+                    {{#each archetypeOptions}}
+                    <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+                    {{/each}}
+                  </select>
+                </div>
+                {{#if activeArchetype}}
+                <div class="wor-dice-strip">
+                  <div class="wor-die-pill"><small>GPL</small><b>{{activeArchetype.diceDisplay.ligero}}</b></div>
+                  <div class="wor-die-pill"><small>GPM</small><b>{{activeArchetype.diceDisplay.medio}}</b></div>
+                  <div class="wor-die-pill"><small>GPP</small><b>{{activeArchetype.diceDisplay.pesado}}</b></div>
+                  <div class="wor-die-pill"><small>L</small><b>{{activeArchetype.diceDisplay.lanzamiento}}</b></div>
+                </div>
+                {{/if}}
+              </div>
+
+              {{#if activeArchetype}}
+              <div class="wor-arch-notes">
+                <p><strong>Modificador inicial:</strong> {{activeArchetype.initialBonus}}</p>
+                <p><strong>Pasiva de arquetipo:</strong> {{activeArchetype.passive}}</p>
+              </div>
+              {{/if}}
+            </div>
+          </div>
+        </div>
+
+        <!-- 6 ATRIBUTOS HORIZONTALES -->
+        <div class="wor-sec">
+          <div class="wor-sec-head">
+            <h3 class="wor-sec-title">Modificadores de Atributo (0 - 10)</h3>
+            <span class="wor-sec-sub">Pulsa el nombre para tirar 2d6 + Atributo</span>
+          </div>
+          <div class="wor-attr-grid">
+            {{#each attributeList}}
+            <div class="wor-attr-card" title="{{description}}">
+              <button type="button" class="wor-attr-btn" data-action="rollAttr" data-attr="{{key}}">{{short}}</button>
+              <input class="wor-attr-input" type="number" name="system.attributes.{{key}}.value" value="{{value}}" min="-1" max="10"/>
+              <span class="wor-attr-sub">{{label}}</span>
+            </div>
+            {{/each}}
+          </div>
+        </div>
+
+        <!-- ESTADÍSTICAS CALCULADAS -->
+        <div class="wor-sec">
+          <div class="wor-sec-head">
+            <h3 class="wor-sec-title">Estadísticas Calculadas</h3>
+          </div>
+          <div class="wor-stat-strip">
+            <div class="wor-stat-tile">
+              <small>Velocidad (VM)</small>
+              <b>{{system.derived.turnVM}}</b>
+              <span>{{#if system.combat.sprintBonus}}Base {{system.derived.vm}} + {{system.combat.sprintBonus}} Sprint{{else}}casillas (mín. 2){{/if}}</span>
+            </div>
+            <div class="wor-stat-tile">
+              <small>Mitigación (MT)</small>
+              <b>{{system.derived.mt}}</b>
+              <span>Reduce daño recibido</span>
+            </div>
+            <div class="wor-stat-tile">
+              <small>Guardia Automática</small>
+              <b>2d6 + {{system.derived.guardMod}}</b>
+              <span>Parada: +{{system.derived.parryDie}}</span>
+            </div>
+            <div class="wor-stat-tile">
+              <small>Movimientos Especiales</small>
+              <b>{{specialMoves.length}} / {{system.derived.maxSpecialMoves}}</b>
+              <span>Base 3 + [TEC/2]</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- GIMMICKS -->
+        <div class="wor-sec">
+          <div class="wor-sec-head">
+            <h3 class="wor-sec-title">Gimmicks ({{system.gimmicks.length}} / {{combatRules.baseMaxGimmicks}})</h3>
+            <button type="button" class="wor-btn wor-btn--light wor-btn--sm" data-action="addGimmick">+ Añadir Gimmick</button>
+          </div>
+          {{#if system.gimmicks.length}}
+          <div class="wor-list">
+            {{#each system.gimmicks}}
+            <div class="wor-item-row">
+              <div class="wor-item-fields">
+                <input class="wor-input" type="text" name="system.gimmicks.{{@index}}.name" value="{{name}}" placeholder="Nombre del Gimmick"/>
+                <textarea class="wor-textarea" name="system.gimmicks.{{@index}}.description" rows="2" placeholder="Describe el rasgo, talento o efecto narrativo/táctico...">{{description}}</textarea>
+              </div>
+              <button type="button" class="wor-btn wor-btn--danger wor-btn--sm" data-action="removeGimmick" data-index="{{@index}}" title="Eliminar">✕</button>
+            </div>
+            {{/each}}
+          </div>
+          {{else}}
+          <div class="wor-empty">Sin Gimmicks registrados. Cada personaje puede comenzar con hasta 2 Gimmicks.</div>
+          {{/if}}
+        </div>
+      </section>
+
+      <!-- PESTAÑA 2: ACCIONES -->
+      <section class="tab wor-page {{tabs.actions.cssClass}}" data-group="primary" data-tab="actions">
+        <div class="wor-toolbar">
+          <div class="wor-toolbar-group">
+            <label class="wor-field-label" style="margin:0;">Atributo de Ataque:</label>
+            <select class="wor-select wor-select--auto" name="system.combat.attackStat">
+              <option value="technique" {{#if isAtkTechnique}}selected{{/if}}>Técnica</option>
+              <option value="might" {{#if isAtkMight}}selected{{/if}}>Poder</option>
+              <option value="agility" {{#if isAtkAgility}}selected{{/if}}>Agilidad</option>
+            </select>
+          </div>
+          <div class="wor-toolbar-group">
+            <span class="wor-sec-sub">Guardia automática al marcar Target · Parada manual desde el chat o barra lateral</span>
+          </div>
+        </div>
+
+        <div class="wor-sec">
+          <div class="wor-sec-head">
+            <h3 class="wor-sec-title">Acciones Universales</h3>
+            <span class="wor-sec-sub">Combate por bandos: PA recargan al inicio de cada ronda</span>
+          </div>
+          <div class="wor-cards-2">
+            {{#each universalActions}}
+            <div class="wor-action-card {{#if isAttack}}wor-action-card--atk{{/if}}">
+              <div>
+                <div class="wor-card-head">
+                  <strong class="wor-card-title">{{name}}</strong>
+                  <span class="wor-pa-pill {{#if discounted}}wor-pa-pill--disc{{/if}}">{{paCost}} PA</span>
+                </div>
+                <div class="wor-tags">
+                  {{#each tags as |tag|}}<span class="wor-tag">{{tag}}</span>{{/each}}
+                </div>
+                {{#if dmgPreview}}
+                <p class="wor-card-desc"><strong>Daño si conecta:</strong> {{dmgPreview}}</p>
+                {{/if}}
+                <p class="wor-card-desc">{{effectText}}</p>
+              </div>
+              <div class="wor-card-foot">
+                <button type="button" class="wor-btn {{#if isAttack}}wor-btn--accent{{else}}wor-btn--primary{{/if}} wor-btn--main" data-action="useAction" data-action-key="{{key}}">
+                  Ejecutar
+                </button>
+              </div>
+            </div>
+            {{/each}}
+          </div>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 3: ESPECIALES Y RUPTURA -->
+      <section class="tab wor-page {{tabs.specials.cssClass}}" data-group="primary" data-tab="specials">
+        <div class="wor-sec">
+          <div class="wor-sec-head">
+            <h3 class="wor-sec-title">Movimientos Especiales ({{specialMoves.length}} / {{system.derived.maxSpecialMoves}})</h3>
+            <button type="button" class="wor-btn wor-btn--accent wor-btn--sm" data-action="createSpecial">+ Nuevo Especial</button>
+          </div>
+
+          {{#if specialMoves.length}}
+          <div class="wor-cards-2">
+            {{#each specialMoves}}
+            <div class="wor-action-card wor-action-card--spec">
+              <div>
+                <div class="wor-cover-box">
+                  <img src="{{img}}" alt="{{name}}"/>
+                  <button type="button" class="wor-cover-edit" data-action="editSpecialImage" data-item-id="{{id}}" title="Cambiar portada">Portada</button>
+                </div>
+                <div class="wor-card-head">
+                  <strong class="wor-card-title"><a data-action="editItem" data-item-id="{{id}}">{{name}}</a></strong>
+                  <span class="wor-pa-pill {{#if discounted}}wor-pa-pill--disc{{else}}{{#unless effectiveCost}}wor-pa-pill--free{{/unless}}{{/if}}">{{effectiveCost}} PA</span>
+                </div>
+                <div class="wor-tags">
+                  <span class="wor-tag">{{categoryLabel}}</span>
+                  <span class="wor-tag">{{system.balance.label}} ({{system.balance.clampedPoints}})</span>
+                  {{#each system.computedTags as |tag|}}<span class="wor-tag">{{tag}}</span>{{/each}}
+                </div>
+                <p class="wor-card-desc">
+                  <strong>Valor Base:</strong> {{system.damageBase}}
+                  {{#if system.trigger}} · <strong>Gatillo:</strong> {{system.trigger}}{{/if}}
+                </p>
+              </div>
+              <div class="wor-card-foot">
+                <button type="button" class="wor-btn wor-btn--primary wor-btn--main" data-action="useSpecial" data-item-id="{{id}}">Ejecutar</button>
+                <button type="button" class="wor-btn wor-btn--light wor-btn--sm" data-action="editItem" data-item-id="{{id}}">Editar</button>
+                <button type="button" class="wor-btn wor-btn--danger wor-btn--sm" data-action="deleteItem" data-item-id="{{id}}" title="Eliminar">✕</button>
+              </div>
+            </div>
+            {{/each}}
+          </div>
+          {{else}}
+          <div class="wor-empty">Sin Movimientos Especiales. Pulsa "+ Nuevo Especial" para crear uno con el Medidor de Balanceo.</div>
+          {{/if}}
+        </div>
+
+        <!-- MOVIMIENTOS DE RUPTURA -->
+        <div class="wor-sec">
+          <div class="wor-sec-head">
+            <h3 class="wor-sec-title">Movimientos de Ruptura ({{system.ruptureMoves.length}} / {{system.derived.maxRuptureMoves}})</h3>
+            <button type="button" class="wor-btn wor-btn--burla wor-btn--sm" data-action="addRupture">+ Nuevo de Ruptura</button>
+          </div>
+          {{#if system.ruptureMoves.length}}
+          <div class="wor-list">
+            {{#each system.ruptureMoves}}
+            <div class="wor-item-row">
+              <div class="wor-item-fields">
+                <div style="display:grid;grid-template-columns:1fr 120px;gap:8px;">
+                  <input class="wor-input" type="text" name="system.ruptureMoves.{{@index}}.name" value="{{name}}" placeholder="Nombre del Movimiento de Ruptura"/>
+                  <input class="wor-input" type="number" name="system.ruptureMoves.{{@index}}.confidenceCost" value="{{confidenceCost}}" min="1" max="10" title="Costo en Confianza"/>
+                </div>
+                <input class="wor-input" type="text" name="system.ruptureMoves.{{@index}}.trigger" value="{{trigger}}" placeholder="Condición / Acción previa (opcional)"/>
+                <textarea class="wor-textarea" name="system.ruptureMoves.{{@index}}.description" rows="2" placeholder="Efecto del Movimiento de Ruptura...">{{description}}</textarea>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:5px;">
+                <button type="button" class="wor-btn wor-btn--burla wor-btn--sm" data-action="useRupture" data-index="{{@index}}">Ejecutar (-{{confidenceCost}})</button>
+                <button type="button" class="wor-btn wor-btn--danger wor-btn--sm" data-action="deleteRupture" data-index="{{@index}}">✕</button>
+              </div>
+            </div>
+            {{/each}}
+          </div>
+          {{else}}
+          <div class="wor-empty">Sin Movimientos de Ruptura. Consumen Confianza (0 PA). Base inicial: 2 espacios.</div>
+          {{/if}}
+        </div>
+      </section>
+
+      <!-- PESTAÑA 4: HABILIDADES -->
+      <section class="tab wor-page {{tabs.skills.cssClass}}" data-group="primary" data-tab="skills">
+        <div class="wor-sec">
+          <div class="wor-sec-head">
+            <h3 class="wor-sec-title">Habilidades (Proficiencias: {{system.derived.proficientSkillCount}} / {{system.derived.maxSkills}})</h3>
+            <span class="wor-sec-sub">Sin proficiencia: 2d6 · Con proficiencia: 2d6 + Atributo</span>
+          </div>
+          <div class="wor-skills-grid">
+            {{#each skillsList}}
+            <div class="wor-skill-row {{#if proficient}}is-prof{{/if}}" title="{{description}}">
+              <input type="checkbox" name="system.skillProficiencies.{{key}}" {{#if proficient}}checked{{/if}} title="Marcar proficiencia en {{name}}"/>
+              <button type="button" class="wor-skill-btn" data-action="rollSkill" data-skill="{{key}}">{{name}}</button>
+              <span class="wor-skill-badge">{{attrShort}} · {{rollPreview}}</span>
+            </div>
+            {{/each}}
+          </div>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 5: PERKS Y PROGRESIÓN -->
+      <section class="tab wor-page {{tabs.perks.cssClass}}" data-group="primary" data-tab="perks">
+        <div class="wor-toolbar">
+          <div class="wor-toolbar-group">
+            <strong>Progreso:</strong> {{system.progression.progress}} / 100
+            <span>·</span>
+            <strong>Alas disponibles:</strong> {{system.progression.wings}}
+          </div>
+          {{#if canClaimWing}}
+          <button type="button" class="wor-btn wor-btn--primary wor-btn--sm" data-action="claimWing">Reclamar Ala (100 Prog.)</button>
+          {{/if}}
+        </div>
+
+        <div class="wor-sec">
+          <div class="wor-sec-head">
+            <h3 class="wor-sec-title">Añadir Perks</h3>
+            <span class="wor-sec-sub">Inicio: 1 General + 1 de Arquetipo · Progresión: 1 Ala por Perk</span>
+          </div>
+          <div class="wor-perk-pickers">
+            <div class="wor-perk-picker">
+              <label class="wor-field-label">Perks Generales</label>
+              <select class="wor-select" name="perkPickerGeneral">
+                <option value="">— Seleccionar Perk General —</option>
+                {{#each generalPerkOptions}}
+                <option value="{{key}}">{{label}}</option>
+                {{/each}}
+              </select>
+              <div class="wor-perk-btns">
+                <button type="button" class="wor-btn wor-btn--light wor-btn--sm" data-action="addPerk" data-perk-source="general" data-spend-wing="false">Añadir</button>
+                <button type="button" class="wor-btn wor-btn--primary wor-btn--sm" data-action="addPerk" data-perk-source="general" data-spend-wing="true">Canjear (1 Ala)</button>
+              </div>
+            </div>
+
+            <div class="wor-perk-picker">
+              <label class="wor-field-label">Perks de Arquetipo {{#if activeArchetype}}({{activeArchetype.label}}){{/if}}</label>
+              {{#if hasArchetypePerks}}
+              <select class="wor-select" name="perkPickerArchetype">
+                <option value="">— Seleccionar Perk de Arquetipo —</option>
+                {{#each archetypePerkTiers}}
+                <optgroup label="{{label}}">
+                  {{#each options}}
+                  <option value="{{key}}">{{label}}</option>
+                  {{/each}}
+                </optgroup>
+                {{/each}}
+              </select>
+              <div class="wor-perk-btns">
+                <button type="button" class="wor-btn wor-btn--light wor-btn--sm" data-action="addPerk" data-perk-source="archetype" data-spend-wing="false">Añadir</button>
+                <button type="button" class="wor-btn wor-btn--primary wor-btn--sm" data-action="addPerk" data-perk-source="archetype" data-spend-wing="true">Canjear (1 Ala)</button>
+              </div>
+              {{else}}
+              <div class="wor-empty">Selecciona un Arquetipo en la pestaña Personaje para ver sus Perks.</div>
+              {{/if}}
+            </div>
+          </div>
+        </div>
+
+        <div class="wor-sec">
+          <div class="wor-sec-head">
+            <h3 class="wor-sec-title">Perks Adquiridos ({{ownedPerks.length}})</h3>
+          </div>
+          {{#if ownedPerks.length}}
+          <div class="wor-list">
+            {{#each ownedPerks}}
+            <div class="wor-perk-item">
+              <div>
+                <strong>{{label}}</strong>
+                <span class="wor-tag" style="margin-left:6px;">{{source}} · {{tierLabel}}</span>
+                <p>{{description}}</p>
+              </div>
+              <button type="button" class="wor-btn wor-btn--danger wor-btn--sm" data-action="removePerk" data-index="{{index}}" title="Quitar Perk">✕</button>
+            </div>
+            {{/each}}
+          </div>
+          {{else}}
+          <div class="wor-empty">Sin perks seleccionados todavía.</div>
+          {{/if}}
+        </div>
+      </section>
+
+      <!-- PESTAÑA 6: BIOGRAFÍA -->
+      <section class="tab wor-page {{tabs.biography.cssClass}}" data-group="primary" data-tab="biography">
+        <div class="wor-sec">
+          <div class="wor-sec-head">
+            <h3 class="wor-sec-title">Datos Biográficos</h3>
+          </div>
+          <div class="wor-bio-grid">
+            <div>
+              <label class="wor-field-label">Estatura</label>
+              <input class="wor-input" type="text" name="system.biography.height" value="{{system.biography.height}}" placeholder="Ej. 1.78 m"/>
+            </div>
+            <div>
+              <label class="wor-field-label">Peso</label>
+              <input class="wor-input" type="text" name="system.biography.weight" value="{{system.biography.weight}}" placeholder="Ej. 72 kg"/>
+            </div>
+            <div>
+              <label class="wor-field-label">Edad</label>
+              <input class="wor-input" type="text" name="system.biography.age" value="{{system.biography.age}}" placeholder="Ej. 24"/>
+            </div>
+            <div>
+              <label class="wor-field-label">Género / Pronombres</label>
+              <input class="wor-input" type="text" name="system.biography.gender" value="{{system.biography.gender}}" placeholder="Ej. Él / Ella / Elle"/>
+            </div>
+            <div class="wor-bio-wide">
+              <label class="wor-field-label">Nacionalidad</label>
+              <input class="wor-input" type="text" name="system.biography.nationality" value="{{system.biography.nationality}}" placeholder="Ej. Firenthyz"/>
+            </div>
+            <div class="wor-bio-wide">
+              <label class="wor-field-label">Origen / Distrito</label>
+              <input class="wor-input" type="text" name="system.biography.origin" value="{{system.biography.origin}}" placeholder="Barrio, ciudad o sector"/>
+            </div>
+            <div class="wor-bio-wide">
+              <label class="wor-field-label">Afiliación / Ocupación</label>
+              <input class="wor-input" type="text" name="system.biography.affiliation" value="{{system.biography.affiliation}}" placeholder="Gremio, banda, corporación..."/>
+            </div>
+            <div class="wor-bio-wide">
+              <label class="wor-field-label">Apariencia</label>
+              <input class="wor-input" type="text" name="system.biography.appearance" value="{{system.biography.appearance}}" placeholder="Rasgos distintivos, vestimenta, platino..."/>
+            </div>
+          </div>
+        </div>
+
+        <div class="wor-sec">
+          <div class="wor-sec-head">
+            <h3 class="wor-sec-title">Historia, Personalidad y Notas</h3>
+          </div>
+          <div class="wor-bio-blocks">
+            <div>
+              <label class="wor-field-label">Historia / Lore</label>
+              <textarea class="wor-textarea" name="system.biography.backstory" rows="5" placeholder="Trasfondo del personaje, cómo obtuvo su estilo de combate y su lugar en Firenthyz...">{{system.biography.backstory}}</textarea>
+            </div>
+            <div>
+              <label class="wor-field-label">Personalidad y Objetivos</label>
+              <textarea class="wor-textarea" name="system.biography.personality" rows="3" placeholder="Motivaciones, ideales, defectos y metas...">{{system.biography.personality}}</textarea>
+            </div>
+            <div>
+              <label class="wor-field-label">Notas y Vínculos</label>
+              <textarea class="wor-textarea" name="system.biography.notes" rows="3" placeholder="Contactos, aliados, rivales y apuntes de campaña...">{{system.biography.notes}}</textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+
     </div>
-  </section>
+  </div>
 </div>

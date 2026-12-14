@@ -10,12 +10,12 @@ const { HandlebarsApplicationMixin } = foundry.applications.api;
  */
 export const WINGS_CONFIG = {
   attributes: {
-    might: { label: "Poder", short: "POD", description: "Fuerza física, ataques fuertes, agarres y empujes." },
-    agility: { label: "Agilidad", short: "AGI", description: "Movilidad, ataques rápidos, rango e iniciativa." },
-    technique: { label: "Técnica", short: "TEC", description: "Destreza, guardia y ejecución de maniobras." },
-    will: { label: "Voluntad", short: "VOL", description: "Resiliencia, HP, Mitigación y habilidades de Brío." },
-    wits: { label: "Intelecto", short: "INT", description: "Astucia, conocimientos y habilidades de Flujo." },
-    presence: { label: "Presencia", short: "PRE", description: "Personalidad, carisma e influencia social." }
+    might: { label: "Poder", short: "POD", description: "Fuerza física; calcula el daño de ataques fuertes, agarres y fuerza bruta." },
+    agility: { label: "Agilidad", short: "AGI", description: "Movilidad; calcula el daño de ataques rápidos y movimientos de tipo proyectil." },
+    technique: { label: "Técnica", short: "TEC", description: "Destreza para defenderse y hacer movimientos especiales; sube Guardia y espacios de ME." },
+    will: { label: "Voluntad", short: "VOL", description: "Salud y resistencia al daño (HP y MT); permite el uso del Brío." },
+    wits: { label: "Intelecto", short: "INT", description: "Astucia y conocimiento; otorga espacios de habilidades y permite el uso del Flujo." },
+    presence: { label: "Presencia", short: "PRE", description: "Personalidad, carisma e influencia sobre los demás." }
   },
 
   combatRules: {
@@ -31,23 +31,36 @@ export const WINGS_CONFIG = {
     comboConfidenceThreshold: 3,
     comboConfidenceReward: 1,
     defeatConfidenceReward: 2,
-    grapplerThrowConfidenceBonus: 1,
     burlaPACost: 1,
     burlaConfidenceGain: 1,
+    burlaHeroeConfidenceGain: 2,
     quiebrePACost: 2,
     rerollConfidenceCost: 1,
     cancelConfidenceCost: 1,
     parryPACost: 1,
-    parryBonusDie: "1d4"
+    parryBonusDie: "1d4",
+    escuderoParryDie: "1d6",
+    counterMultiParryConfidence: 1,
+    baseMaxSkills: 4,
+    baseMaxSpecialMoves: 3,
+    baseMaxRuptureMoves: 2,
+    baseMaxGimmicks: 2,
+    progressPerWing: 100
   },
 
   derivedStats: {
-    calcMaxHP: (attrs) => 100 + (attrs.will.value * 10),
-    calcVM: (attrs) => Math.max(2, 2 + attrs.agility.value),
-    calcMT: (attrs) => Math.max(0, Math.floor(attrs.will.value / 2) + 2),
-    calcMaxPA: (archetypeKey) => {
+    calcMaxHP: (attrs, hasRobusto = false) => 100 + (attrs.will.value * 10) + (hasRobusto ? 25 : 0),
+    calcVM: (attrs, hasPasoLigero = false) => {
+      const baseMin = 2 + (hasPasoLigero ? 2 : 0);
+      return Math.max(baseMin, baseMin + attrs.agility.value);
+    },
+    calcMT: (attrs, hasConstruidoDiferente = false) => {
+      const willPart = hasConstruidoDiferente ? attrs.will.value : Math.floor(attrs.will.value / 2);
+      return Math.max(0, willPart + 2);
+    },
+    calcMaxPA: (archetypeKey, hasEspiritu = false) => {
       const arch = WINGS_CONFIG.archetypes[archetypeKey];
-      return WINGS_CONFIG.combatRules.basePA + (arch?.paBonus ?? 0);
+      return WINGS_CONFIG.combatRules.basePA + (arch?.paBonus ?? 0) + (hasEspiritu ? 1 : 0);
     }
   },
 
@@ -55,64 +68,64 @@ export const WINGS_CONFIG = {
     shoto: {
       label: "Shoto",
       paBonus: 1,
-      extraThrowDice: 0,
-      initialBonus: "+2 puntos de mejora de atributo libre (no repetir el mismo atributo).",
+      extraCommandGrabDice: 0,
+      initialBonus: "+3 puntos de mejora de atributo libre (no puedes escoger el mismo atributo 3 veces).",
       passive: "+1 Punto de Acción máximo (9 PA base).",
       dice: { ligero: 6, medio: 8, pesado: 8, lanzamiento: 6 }
     },
     rushdown: {
       label: "Rushdown",
       paBonus: 0,
-      extraThrowDice: 0,
-      initialBonus: "+1 Agilidad y +1 en otro atributo a elección.",
-      passive: "Al completar un combo: +2 al próximo ataque contra ese oponente y puedes moverte 1 casilla.",
-      dice: { ligero: 10, medio: 6, pesado: 6, lanzamiento: 4 }
+      extraCommandGrabDice: 0,
+      initialBonus: "+2 en Agilidad y +1 en cualquier otro atributo a elección.",
+      passive: "Al completar un combo, la próxima vez que ataques al mismo oponente añade +2 a tu tirada de ataque.",
+      dice: { ligero: 8, medio: 6, pesado: 6, lanzamiento: 4 }
     },
     zooner: {
       label: "Zooner",
       paBonus: 0,
-      extraThrowDice: 0,
-      initialBonus: "+1 Técnica y +1 en otro atributo a elección.",
-      passive: "Los Movimientos Especiales de tipo 'proyectil' cuentan como ataques de Combo.",
+      extraCommandGrabDice: 0,
+      initialBonus: "+1 en Técnica y +2 en cualquier atributo a elección (no repetir 2 veces el mismo atributo).",
+      passive: "Los Movimientos Especiales de tipo 'Proyectil' cuentan con la etiqueta 'Combo'.",
       dice: { ligero: 6, medio: 6, pesado: 4, lanzamiento: 6 }
     },
     grappler: {
       label: "Grappler",
       paBonus: 0,
-      extraThrowDice: 1,
-      initialBonus: "+1 Voluntad y +1 en otro atributo a elección.",
-      passive: "+1 dado adicional de arquetipo en Lanzamientos (2d12) y +1 Confianza extra al cerrar combo con Lanzamiento.",
-      dice: { ligero: 4, medio: 4, pesado: 10, lanzamiento: 12 }
+      extraCommandGrabDice: 1,
+      initialBonus: "+2 en Voluntad y +1 en Poder.",
+      passive: "Añade un dado adicional de arquetipo al daño de tus Command Grabs.",
+      dice: { ligero: 4, medio: 6, pesado: 10, lanzamiento: 12 }
     },
     footsies: {
       label: "Footsies / Poke",
       paBonus: 0,
-      extraThrowDice: 0,
-      initialBonus: "-1 Voluntad, +1 Agilidad.",
-      passive: "Tus golpes/cortes tienen +1 casilla extra de rango.",
-      dice: { ligero: 8, medio: 10, pesado: 6, lanzamiento: 4 }
+      extraCommandGrabDice: 0,
+      initialBonus: "+1 en Técnica, +1 en Agilidad y +1 en Poder.",
+      passive: "Los golpes universales exceptuando lanzamientos tienen 1 casilla extra de rango.",
+      dice: { ligero: 8, medio: 8, pesado: 6, lanzamiento: 4 }
     },
     heavyHitter: {
       label: "Heavy Hitter",
       paBonus: 0,
-      extraThrowDice: 0,
-      initialBonus: "-1 Agilidad, -1 Técnica, +2 Poder.",
-      passive: "Si fallas un golpe por 3 o menos, infliges daño igual a tu Poder que la Mitigación no puede cubrir.",
+      extraCommandGrabDice: 0,
+      initialBonus: "+2 en Poder y +1 en Voluntad.",
+      passive: "Si tu golpe falla en superar la defensa del enemigo por 3 o menos, recibe daño igual a tu Poder que la Mitigación no puede cubrir.",
       dice: { ligero: 4, medio: 10, pesado: 12, lanzamiento: 6 }
     },
     counter: {
       label: "Counter/Reversal",
       paBonus: 0,
-      extraThrowDice: 0,
-      initialBonus: "-1 Poder, +2 Técnica.",
-      passive: "Puedes realizar un Contraataque sin costo de PA, pero sin poder hacer combos con ese contraataque.",
+      extraCommandGrabDice: 0,
+      initialBonus: "+2 en Técnica y +1 libre.",
+      passive: "Si haces más de una Parada en tu turno/ronda, ganas 1 punto de Confianza.",
       dice: { ligero: 6, medio: 4, pesado: 8, lanzamiento: 8 }
     }
   },
 
   universalActions: {
     ligero: {
-      name: "Golpe/Corte Ligero [GPL]",
+      name: "Golpe Ligero [GPL]",
       paCost: 1,
       tags: ["Activa", "Ataque", "Iniciador"],
       isAttack: true,
@@ -122,7 +135,7 @@ export const WINGS_CONFIG = {
       effectText: (attrs) => `+${Math.max(1, Math.floor(attrs.agility.value / 2))} al ataque (mitad Agilidad, mín. 1). Inicia Combo.`
     },
     medio: {
-      name: "Golpe/Corte Medio [GPM]",
+      name: "Golpe Medio [GPM]",
       paCost: 2,
       tags: ["Activa", "Ataque", "Iniciador", "Combo"],
       isAttack: true,
@@ -132,7 +145,7 @@ export const WINGS_CONFIG = {
       effectText: () => "Iniciador o continuación de Combo (-1 PA si estás en Combo)."
     },
     pesado: {
-      name: "Golpe/Corte Pesado [GPP]",
+      name: "Golpe Pesado [GPP]",
       paCost: 2,
       tags: ["Activa", "Ataque", "Remate", "Empuje"],
       isAttack: true,
@@ -144,12 +157,12 @@ export const WINGS_CONFIG = {
     lanzamiento: {
       name: "Lanzamiento [L]",
       paCost: 1,
-      tags: ["Multiuso", "Ataque", "Remate", "Toque"],
+      tags: ["Multiuso", "Ataque", "Remate", "Toque", "Reacción [Parada]"],
       isAttack: true,
       archetypeDieKey: "lanzamiento",
       atkBonus: () => 0,
       dmgFlat: (attrs) => 20 + Math.floor(attrs.might.value / 2),
-      effectText: () => "Deja 'Derribado' (no usable si ya está derribado). Remate y usable tras Parry."
+      effectText: () => "Inflige 'Derribado' (no usable si ya está derribado). Puedes usarlo tras una Parada exitosa (1 PA extra en toque)."
     },
     carrera: {
       name: "Ataque en Carrera",
@@ -166,7 +179,7 @@ export const WINGS_CONFIG = {
       paCost: 1,
       tags: ["Activa", "Utilidad", "Desplazamiento"],
       isAttack: false,
-      effectText: (attrs) => `Suma tu Agilidad (+${Math.max(0, attrs.agility.value)} casillas) al movimiento de este turno.`
+      effectText: (attrs) => `Suma tu Agilidad (+${Math.max(0, attrs.agility.value)} casillas) al movimiento por el resto de tu turno.`
     }
   },
 
@@ -195,10 +208,136 @@ export const WINGS_CONFIG = {
     sigilo: { name: "Sigilo", attr: "agility", description: "Escabullirte y viajar sin ser visto" }
   },
 
+  perks: {
+    general: {
+      defensaAbsolutaPerk: { label: "Defensa absoluta (Propiedad)", tier: 0, repeatable: false, description: "Desbloquea la propiedad Defensa absoluta para Movimientos Especiales." },
+      desplazamientoGlobalPerk: { label: "Desplazamiento Global (Propiedad)", tier: 0, repeatable: false, description: "Desbloquea la propiedad Desplazamiento (Global) para Movimientos Especiales." },
+      disruptorPerk: { label: "Disruptor (Propiedad)", tier: 0, repeatable: false, description: "Desbloquea la propiedad Disruptor para Movimientos Especiales." },
+      destinoSeguroPerk: { label: "Este ataque llegará a su destino (Propiedad)", tier: 0, repeatable: false, description: "Desbloquea la propiedad Este ataque llegará a su destino." },
+      multiplePerk: { label: "Múltiple (Propiedad)", tier: 0, repeatable: false, description: "Desbloquea la propiedad de ejecución Múltiple." },
+      rangoGlobalPerk: { label: "Rango Global (Propiedad)", tier: 0, repeatable: false, description: "Desbloquea la propiedad Rango (Global) para Movimientos Especiales." },
+      rompeguardiasPerk: { label: "Rompeguardias (Propiedad)", tier: 0, repeatable: false, description: "Desbloquea la propiedad Rompeguardias." },
+      sanadorPerk: { label: "Sanador (Propiedad)", tier: 0, repeatable: false, description: "Desbloquea la propiedad Sanador." },
+      triAtaquePerk: { label: "Tri-ataque (Propiedad)", tier: 0, repeatable: false, description: "Desbloquea la propiedad Tri-ataque." },
+      mejoraAtributo: { label: "Mejora de atributo", tier: 0, repeatable: true, maxStacks: 20, description: "Aumenta en +1 el modificador de cualquier atributo a elección (repetible)." },
+      polifacetico: { label: "Polifacético", tier: 0, repeatable: true, maxStacks: 22, description: "Ganas proficiencia en una habilidad adicional (repetible)." },
+      aprendizaje: { label: "Aprendizaje", tier: 0, repeatable: true, maxStacks: 3, description: "+1 espacio máximo de Movimientos Especiales (hasta 3 veces)." },
+      audaz: { label: "Audaz", tier: 0, repeatable: true, maxStacks: 3, description: "+1 espacio máximo de Movimientos de Ruptura (hasta 3 veces)." },
+      propiedad: { label: "Propiedad", tier: 0, repeatable: true, maxStacks: 20, description: "Adquieres una nueva propiedad para la creación de Movimientos Especiales." }
+    },
+    archetype: {
+      shoto: {
+        shoto_insignia: { label: "El movimiento insignia", tier: 1, description: "Escoge un ME: añade tu dado de arquetipo más bajo a su valor." },
+        shoto_adaptabilidad: { label: "Adaptabilidad", tier: 1, description: "Al iniciar tu turno elige: +2 al daño de ataques universales o +1 a tu Guardia." },
+        shoto_controlarEspacio: { label: "Controlar espacio", tier: 1, description: "Al atacar con un proyectil, obligas al rival a retroceder 1 casilla o mantener su posición." },
+        shoto_movReactivo: { label: "Movimiento reactivo", tier: 1, description: "Al defenderte con Guardia con éxito, puedes moverte 1 casilla aun sin movimiento disponible." },
+        shoto_insigniaV2: { label: "El movimiento insignia v2", tier: 2, description: "Requiere Movimiento insignia: cuesta -1 PA (mín. 1) bajo condiciones acordadas con el DJ." },
+        shoto_leerAdversario: { label: "Leer al adversario", tier: 2, description: "1 vez por ronda puedes hacer 1 consulta al DJ sobre tu oponente." },
+        shoto_cadenaTecnica: { label: "Cadena técnica", tier: 2, description: "1 vez por ronda encadenas un ataque en combo sin propiedad Combo (no aplica a proyectiles)." },
+        shoto_remateAlt: { label: "Remate alternativo", tier: 2, description: "1 vez por ronda renuncias al +6 de remate para moverte hasta 2 casillas sin costo." },
+        espirituDeLucha: { label: "Espíritu de lucha", tier: 3, description: "Aumenta tu pozo de PA máximos en +1 (automático)." },
+        shoto_insigniaV3: { label: "El movimiento insignia v3", tier: 3, description: "1 vez por pelea, al cumplir Movimiento insignia v2, el ataque es gratis (0 PA)." },
+        shoto_leidoLibro: { label: "Leído como un libro", tier: 3, description: "Marca 1 acción observada por ronda: puedes usar Parada a 0 PA contra esa acción." },
+        shoto_noMeRendire: { label: "No me rendiré", tier: 3, description: "1 vez por pelea, al ser reducido a 0 HP quedas en 1 HP." }
+      },
+      zooner: {
+        zooner_controlarEspacio: { label: "Controlar espacio", tier: 1, description: "Al atacar con un proyectil, obligas al rival a retroceder 1 casilla o mantener su posición." },
+        zooner_proyectilRapido: { label: "Proyectil rápido", tier: 1, description: "1 vez por ronda reduces en -1 PA el costo de un ME proyectil (mín. 1 PA)." },
+        zooner_fuegoSupresion: { label: "Fuego de supresión", tier: 1, description: "+1 al próximo ataque con proyectil contra el mismo oponente en esta ronda." },
+        zooner_tiroPreciso: { label: "Tiro preciso", tier: 1, description: "Puedes apuntar a objetos, componentes o desarmar oponentes a discreción del DJ." },
+        zooner_ricochet: { label: "Tiro Ricochet", tier: 2, description: "Atacas con proyectiles a objetivos fuera de línea de visión o en cobertura." },
+        zooner_potencia: { label: "Potencia", tier: 2, description: "Añade +5 de daño a todos tus movimientos de proyectiles." },
+        zooner_impulso: { label: "Impulso", tier: 2, description: "Al saltar sumas un bonus igual a la mitad de tu Agilidad." },
+        zooner_estratega: { label: "Estratega", tier: 2, description: "Identificas rápidamente objetos y estructuras ventajosas del entorno." },
+        zooner_trayectoria: { label: "Trayectoria impredecible", tier: 3, description: "Tus movimientos de proyectil no pueden ser parados." },
+        zooner_cazador: { label: "Cazador", tier: 3, description: "Sin penalizaciones de ataque contra enemigos camuflados." },
+        zooner_fuegoCruzado: { label: "Fuego cruzado", tier: 3, description: "1 vez por ronda, cuando un aliado lanza un proyectil puedes lanzar otro gratis." },
+        zooner_senuelo: { label: "Señuelo", tier: 3, description: "Finges proyectil (reembolsas mitad PA redondeado arriba) para que un aliado ataque sin poder ser parado." }
+      },
+      rushdown: {
+        rush_aterrizaje: { label: "Aterrizaje ofensivo", tier: 1, description: "+2 a tu tirada de ataque tras saltar o caer desde gran altura." },
+        pasoLigero: { label: "Paso ligero", tier: 1, description: "Aumenta en +2 tus casillas base mínimas de movimiento (automático)." },
+        rush_entradaExplosiva: { label: "Entrada explosiva", tier: 1, description: "Ataque en carrera gana +5 daño por casilla extra de movimiento (máx. 4 casillas)." },
+        rush_movReactivo: { label: "Movimiento reactivo", tier: 1, description: "Al defenderte con Guardia con éxito puedes moverte 1 casilla." },
+        rush_shinobi: { label: "Shinobi", tier: 2, description: "Corres por paredes y agua (caes derribado si terminas tu turno sin superficie sólida)." },
+        punosVeloces: { label: "Puños veloces", tier: 2, description: "+2 al daño de tus Golpes Ligeros [GPL] (automático)." },
+        rush_instintoEvasor: { label: "Instinto evasor", tier: 2, description: "+1 a pruebas de Agilidad para evitar agarres o inmovilizaciones." },
+        rush_reincorporacion: { label: "Reincorporación inmediata", tier: 2, description: "Levantarte después de ser derribado no te cuesta PA." },
+        rush_perseguidor: { label: "Perseguidor", tier: 3, description: "Si un oponente usa Desplazamiento en su turno, puedes perseguirlo hasta tu velocidad." },
+        rush_reposicionador: { label: "Reposicionador", tier: 3, description: "Puedes cargar y reposicionar a un aliado usando tu movimiento." },
+        rush_adrenalina: { label: "Adrenalina", tier: 3, description: "1 vez por pelea, al bajar a 25% HP o menos recuperas 2 PA inmediatamente." },
+        rush_expertoCombos: { label: "Experto en combos", tier: 3, description: "Al completar un combo de 4 ataques o más, añade +6 de daño adicional al remate." }
+      },
+      grappler: {
+        grap_proyeccion: { label: "Proyección", tier: 1, description: "Desplazas 1 casilla adicional al objetivo de tu Lanzamiento." },
+        grap_agarresVeloces: { label: "Agarres veloces", tier: 1, description: "Puedes usar Acrobacias en vez de Fuerza Bruta para tus Command Grabs." },
+        grap_someter: { label: "Someter", tier: 1, description: "+5 de daño a los Movimientos Especiales con categoría Command Grab." },
+        robusto: { label: "Robusto", tier: 1, description: "+25 HP máximos independientes de tu Voluntad (automático)." },
+        grap_contraCuerdas: { label: "Contra las cuerdas", tier: 2, description: "+10 daño adicional si lanzas a un enemigo contra un obstáculo o límite." },
+        elHeroeDeLosNinos: { label: "El héroe de los niños", tier: 2, description: "Burla otorga 2 puntos de Confianza en vez de 1 (automático)." },
+        grap_lanzadorPro: { label: "Lanzador profesional", tier: 2, description: "Puedes lanzar aliados hasta un número de casillas igual a tu Poder." },
+        grap_especialista: { label: "Especialista en agarres", tier: 2, description: "+1 a la tirada enfrentada de tus Command Grabs." },
+        grap_inamovible: { label: "Inamovible", tier: 3, description: "Con 50% HP o más no puedes ser derribado salvo por Lanzamiento." },
+        grap_cadena: { label: "Agarres en cadena", tier: 3, description: "1 vez por combate encadenas hasta 3 Command Grabs pagando su PA; +2 Confianza si completas los 3." },
+        grap_reyRing: { label: "Rey del Ring", tier: 3, description: "Requiere Proyección: desplazas al objetivo de Lanzamiento casillas igual a mitad de Poder." },
+        construidoDiferente: { label: "Construido diferente", tier: 3, description: "Ya no se divide a la mitad tu Voluntad para calcular la Mitigación (automático)." }
+      },
+      footsies: {
+        foot_alejamiento: { label: "Orden de alejamiento", tier: 1, description: "El primer ataque de tu turno empuja 1 casilla al enemigo." },
+        foot_puntaLanza: { label: "Punta de Lanza", tier: 1, description: "+2 al daño de ataques universales contra enemigos a 2 o más casillas." },
+        foot_muroPicas: { label: "Muro de picas", tier: 1, description: "+4 al daño de tus golpes reactivos." },
+        foot_piesLigeros: { label: "Pies ligeros", tier: 1, description: "+2 a Acrobacias para equilibrio, terreno difícil u obstáculos." },
+        foot_presion: { label: "Presión constante", tier: 2, description: "Al impactar 2 ataques universales en el mismo turno puedes mover al enemigo 1 casilla." },
+        foot_zonaPeligro: { label: "Zona de peligro", tier: 2, description: "Moverse por una casilla adyacente a ti cuesta 1 casilla extra." },
+        foot_sinOportunidades: { label: "Sin oportunidades", tier: 2, description: "Enemigos golpeados por tu Golpe Reactivo sufren -1 a sus ataques contra ti." },
+        foot_movCoordinado: { label: "Movimiento coordinado", tier: 2, description: "1 vez por turno al golpear, un aliado adyacente al objetivo se mueve 2 casillas sin reactivos." },
+        foot_rangoSuperior: { label: "Rango superior", tier: 3, description: "Tus ataques universales (salvo lanzamiento) ganan +1 casilla de rango extra." },
+        foot_castigo: { label: "Castigo", tier: 3, description: "Si un enemigo falla un ataque contra ti, tu siguiente ataque universal ignora bonus defensivos." },
+        foot_precisos: { label: "Ataques precisos", tier: 3, description: "Puedes atacar con universales a través de personajes o coberturas que bloquean frente." },
+        foot_protector: { label: "Protector", tier: 3, description: "Si un aliado a 1-2 casillas recibe daño, lo reduces en Técnica + 2." }
+      },
+      heavyHitter: {
+        heavy_aplomo: { label: "Aplomo", tier: 1, description: "1 vez por ronda (sin estar derribado), reduces daño recibido en el dado de tu Golpe Fuerte." },
+        heavy_demoledores: { label: "Golpes Demoledores", tier: 1, description: "Al superar la Guardia rival por 4 o más, infliges +4 daño adicional." },
+        heavy_bruto: { label: "Bruto", tier: 1, description: "+2 a Fuerza Bruta para romper, destruir o mover objetos." },
+        robusto: { label: "Robusto", tier: 1, description: "+25 HP máximos independientes de tu Voluntad (automático)." },
+        heavy_armadura: { label: "Armadura", tier: 2, description: "Requiere Aplomo: aumenta en +2 los usos de Aplomo por ronda." },
+        heavy_aturdidor: { label: "Aturdidor", tier: 2, description: "1 vez por ronda, si haces 25+ daño a un objetivo, pierde turno (secuaz) o 1 PA (combatiente)." },
+        heavy_tunda: { label: "Tunda debilitante", tier: 2, description: "Al acertar un Golpe Pesado aplicas -1 a la Guardia del objetivo hasta tu siguiente turno." },
+        heavy_intercambio: { label: "Intercambio", tier: 2, description: "1 vez por ronda, al recibir ataque cuerpo a cuerpo gastas 1 PA para responder con un universal." },
+        heavy_imparable: { label: "Imparable", tier: 3, description: "1 vez por ronda, si bajas a 0 HP ejecutando un ME ofensivo quedas en 1 HP." },
+        heavy_inamovible: { label: "Inamovible", tier: 3, description: "Con 50% HP o más no puedes ser derribado salvo por Lanzamiento." },
+        construidoDiferente: { label: "Construido diferente", tier: 3, description: "Ya no se divide a la mitad tu Voluntad para calcular la Mitigación (automático)." },
+        heavy_pielPetrea: { label: "Piel pétrea", tier: 3, description: "Requiere Armadura: aumenta en +3 los usos de Aplomo por ronda." }
+      },
+      counter: {
+        cnt_interceptar: { label: "Interceptar", tier: 1, description: "Gastas 1 PA para detener a un enemigo que intente cruzar una casilla adyacente." },
+        cnt_movReactivo: { label: "Movimiento reactivo", tier: 1, description: "Al defenderte con Guardia con éxito puedes moverte 1 casilla." },
+        reflejos: { label: "Reflejos", tier: 1, description: "+1 a tus tiradas de Parada (automático)." },
+        cnt_contraofensiva: { label: "Contraofensiva", tier: 1, description: "+5 al daño de todos tus Movimientos Especiales categoría Contraataque." },
+        cnt_anticipacion: { label: "Anticipación", tier: 2, description: "+2 a tu Guardia cuando un rival repite un movimiento contra ti hasta bloquearlo." },
+        cnt_provocador: { label: "Provocador", tier: 2, description: "Tu Burla puede obligar al enemigo a atacarte (tirada enfrentada Presencia vs Intelecto en rivales/jefes)." },
+        cnt_leerAdversario: { label: "Leer al adversario", tier: 2, description: "1 vez por ronda puedes hacer 1 consulta al DJ sobre tu oponente." },
+        cnt_paciente: { label: "Paciente", tier: 2, description: "Si no te has movido en tu turno, tu primera Parada es gratis (0 PA)." },
+        escudero: { label: "Escudero", tier: 3, description: "El dado de Parada aumenta de 1d4 a 1d6 (automático)." },
+        cnt_intocable: { label: "Intocable", tier: 3, description: "1 vez por pelea conviertes una Guardia fallida en éxito." },
+        cnt_tortuga: { label: "La Tortuga", tier: 3, description: "Ejecutar un Contraataque te otorga 1 punto de Confianza." },
+        cnt_defensaLetal: { label: "Defensa Letal", tier: 3, description: "1 vez por pelea sacas el máximo en todos los dados de arquetipo de un Contraataque." }
+      }
+    }
+  },
+
   specialMoveTypes: {
-    inmediato: { label: "Inmediato (Activa — en tu turno)", tag: "Inmediato", maxProps: 3 },
-    reactivo: { label: "Reactivo (Reacción — con gatillo)", tag: "Reactivo", maxProps: 3 },
-    libre: { label: "Libre (Cualquier momento — máx. 2 props)", tag: "Libre", maxProps: 2 }
+    inmediato: { label: "Inmediato (Durante tu turno — máx. 3 props)", tag: "Inmediato", maxProps: 3 },
+    reactivo: { label: "Reactivo (Fuera de tu turno — con gatillo)", tag: "Reactivo", maxProps: 3 },
+    libre: { label: "Libre (0 PA, mitad valor base, gatillo — máx. 2 props)", tag: "Libre", maxProps: 2 }
+  },
+
+  specialMoveCategories: {
+    contacto: { label: "Contacto", description: "Golpes, patadas o técnicas de contacto vs Guardia (susceptible a Parada)." },
+    agarre: { label: "Agarre (Command Grab)", description: "Tirada enfrentada Poder vs Agilidad/Poder. No puede ser parado." },
+    proyectil: { label: "Proyectil", description: "Ataque a distancia vs Guardia (requiere propiedad de Rango)." },
+    contraataque: { label: "Contraataque", description: "Interrumpe ataque rival con moneda (1d2: 1 se activa y gasta PA; 2 falla sin gastar PA)." }
   },
 
   specialMoveBalanceRules: {
@@ -210,47 +349,56 @@ export const WINGS_CONFIG = {
   },
 
   specialMoveBalance: [
-    { key: "veloz", label: "Veloz", range: "-3", min: -3, max: -3, paCost: 1, baseValue: 8 },
-    { key: "agil", label: "Ágil", range: "-2 a -1", min: -2, max: -1, paCost: 2, baseValue: 12 },
-    { key: "estandar", label: "Estándar", range: "0", min: 0, max: 0, paCost: 2, baseValue: 18 },
-    { key: "fuerte", label: "Fuerte", range: "+1 a +2", min: 1, max: 2, paCost: 3, baseValue: 24 },
-    { key: "devastador", label: "Devastador", range: "+3", min: 3, max: 3, paCost: 4, baseValue: 32 }
+    { key: "veloz", label: "Veloz", range: "-3", min: -3, max: -3, paCost: 1, baseValue: 8, attribute: "Agilidad" },
+    { key: "agil", label: "Ágil", range: "-2 a -1", min: -2, max: -1, paCost: 2, baseValue: 12, attribute: "Agilidad" },
+    { key: "estandar", label: "Estándar", range: "0", min: 0, max: 0, paCost: 2, baseValue: 18, attribute: "Agilidad o Poder" },
+    { key: "fuerte", label: "Fuerte", range: "+1 a +2", min: 1, max: 2, paCost: 3, baseValue: 24, attribute: "Poder" },
+    { key: "devastador", label: "Devastador", range: "+3", min: 3, max: 3, paCost: 4, baseValue: 32, attribute: "Poder" }
   ],
+
+  specialMovePropertyAliases: {
+    contraataque: "contragolpe",
+    combeable: "encadenable"
+  },
 
   specialMoveProperties: {
     // Propiedades de Área
-    cono: { label: "Cono", category: "Área", points: -2, description: "Se manifiesta en un cono (requiere melee o rango)." },
-    cuadrado: { label: "Cuadrado", category: "Área", points: 0, description: "Se manifiesta en un cuadrado (requiere melee o rango)." },
+    cono: { label: "Cono", category: "Área", points: -2, description: "Se manifiesta en un cono (requiere propiedad melee o rango)." },
+    cuadrado: { label: "Cuadrado", category: "Área", points: 0, description: "Se manifiesta en un cuadrado (requiere propiedad melee o rango)." },
     linea: { label: "Línea", category: "Área", points: -1, description: "Se manifiesta en una línea." },
-    rango2: { label: "Rango (2 casillas)", category: "Área", points: 0, description: "Alcance de 2 casillas o menos." },
-    rango5: { label: "Rango (5 casillas)", category: "Área", points: 1, description: "Alcance de 5 casillas o menos." },
-    rango10: { label: "Rango (10 casillas)", category: "Área", points: 2, description: "Alcance de 10 casillas o menos." },
-    rangoGlobal: { label: "Rango (Global)", category: "Área", points: 3, description: "Alcance a cualquier casilla del mapa." },
-    radio: { label: "Radio", category: "Área", points: -3, description: "Se manifiesta en un radio desde su centro." },
+    rango2: { label: "Rango (2 casillas)", category: "Área", points: 0, isRange: true, description: "Alcance de 2 casillas o menos." },
+    rango5: { label: "Rango (5 casillas)", category: "Área", points: 1, isRange: true, description: "Alcance de 5 casillas o menos." },
+    rango10: { label: "Rango (10 casillas)", category: "Área", points: 2, isRange: true, description: "Alcance de 10 casillas o menos." },
+    rangoGlobal: { label: "Rango (Global)", category: "Área", points: 3, isRange: true, description: "Alcance a cualquier casilla del mapa." },
+    radioPersonal: { label: "Radio personal", category: "Área", points: -2, description: "Se manifiesta en un radio alrededor tuyo (requiere propiedad de rango)." },
+    radio: { label: "Radio", category: "Área", points: -3, description: "Se manifiesta en un radio (requiere propiedad de rango)." },
 
     // Propiedades de Potencia
     dadoMenor: { label: "Dado de arquetipo menor", category: "Potencia", points: 0, archetypeDieTier: "menor", description: "Añade tu dado de arquetipo más bajo al valor." },
     dadoIntermedio: { label: "Dado de arquetipo intermedio", category: "Potencia", points: 1, archetypeDieTier: "intermedio", description: "Añade tu dado de arquetipo intermedio al valor." },
     dadoPotente: { label: "Dado de arquetipo potente", category: "Potencia", points: 2, archetypeDieTier: "potente", description: "Añade tu dado de arquetipo más alto al valor." },
     potenciaMinima: { label: "Potencia mínima", category: "Potencia", points: -2, description: "El valor base es reducido a la mitad." },
-    inofensivo: { label: "Inofensivo", category: "Potencia", points: -3, description: "No puede causar daño ni usar dados de arquetipo." },
+    inofensivo: { label: "Inofensivo", category: "Potencia", points: -3, description: "No puede causar daño ni tomar ninguna otra propiedad de Potencia." },
 
     // Propiedades de Cualidad
-    arcano: { label: "Arcano", category: "Cualidad", points: 1, skillKey: "flujo", description: "Usa el modificador de Flujo (Intelecto) al atacar." },
-    enganoso: { label: "Engañoso", category: "Cualidad", points: 1, skillKey: "engano", description: "Usa el modificador de Engaño (Presencia) al atacar." },
-    fortaleza: { label: "Fortaleza", category: "Cualidad", points: 1, skillKey: "resiliencia", description: "Usa Resiliencia (Voluntad). Requiere Contraataque y Defensa Absoluta." },
-    raudo: { label: "Raudo", category: "Cualidad", points: 1, skillKey: "acrobacias", description: "Usa el modificador de Acrobacias (Agilidad) al atacar." },
-    salvaje: { label: "Salvaje", category: "Cualidad", points: 1, skillKey: "fuerzaBruta", description: "Usa el modificador de Fuerza Bruta (Poder) al atacar." },
-    sobrenatural: { label: "Sobrenatural", category: "Cualidad", points: 1, skillKey: "brio", description: "Usa el modificador de Brío (Voluntad) al atacar." },
+    arcano: { label: "Arcano", category: "Cualidad", points: 1, skillKey: "flujo", description: "Reemplaza el atributo normal por Flujo (Intelecto)." },
+    enganoso: { label: "Engañoso", category: "Cualidad", points: 1, skillKey: "engano", description: "Reemplaza el atributo normal por Engaño (Presencia)." },
+    fortaleza: { label: "Fortaleza", category: "Cualidad", points: 1, skillKey: "resiliencia", description: "Reemplaza el atributo normal por Resiliencia (Voluntad)." },
+    raudo: { label: "Raudo", category: "Cualidad", points: 1, skillKey: "acrobacias", description: "Reemplaza el atributo normal por Acrobacias (Agilidad)." },
+    salvaje: { label: "Salvaje", category: "Cualidad", points: 1, skillKey: "fuerzaBruta", description: "Reemplaza el atributo normal por Fuerza Bruta (Poder)." },
+    sobrenatural: { label: "Sobrenatural", category: "Cualidad", points: 1, skillKey: "brio", description: "Reemplaza el atributo normal por Brío (Voluntad)." },
 
     // Propiedades de Ejecución
     dobleGolpe: { label: "Doble Golpe", category: "Ejecución", points: -1, description: "Se divide en 2 ejecuciones con mitad de valor base y tiradas separadas." },
     triAtaque: { label: "Tri-ataque", category: "Ejecución", points: -2, description: "Se divide en 3 ejecuciones con mitad de valor base y tiradas separadas." },
+    multiple: { label: "Múltiple", category: "Ejecución", points: -4, description: "Ejecuciones indeterminadas a mitad de valor base; tira 1d4 por ejecución, se detiene si sale 1." },
 
     // Propiedades Defensivas
-    contraataque: { label: "Contraataque", category: "Defensivas", points: 2, description: "Al ser sujeto a una tirada de ataque, interrumpes el ataque." },
-    defensaAbsoluta: { label: "Defensa absoluta", category: "Defensivas", points: 3, description: "No recibes daño de ninguna fuente externa al ejecutarlo." },
+    contragolpe: { label: "Contragolpe", category: "Defensivas", points: 2, description: "Cuando eres sujeto a una tirada de ataque de un oponente, interrumpes el ataque." },
+    defensaAbsoluta: { label: "Defensa absoluta", category: "Defensivas", points: 3, description: "No recibes daño de ninguna fuente externa al ejecutarlo (especificar fuentes)." },
+    disruptor: { label: "Disruptor", category: "Defensivas", points: 3, description: "Si impacta durante un movimiento especial enemigo, puede interrumpirlo." },
     resistente: { label: "Resistente", category: "Defensivas", points: 1, description: "Reduces el daño recibido igual al valor base y sus modificadores." },
+    reflector: { label: "Reflector", category: "Defensivas", points: 1, description: "Refleja un proyectil si tu tirada de ataque supera la del enemigo." },
 
     // Propiedades de Posición
     desplazamiento2: { label: "Desplazamiento (2 casillas)", category: "Posición", points: 0, description: "Te desplazas 2 casillas disponibles." },
@@ -261,18 +409,18 @@ export const WINGS_CONFIG = {
 
     // Propiedades Ofensivas
     azote: { label: "Azote", category: "Ofensivas", points: 0, description: "Al atinar, empujas al objetivo casillas igual a tu Poder." },
-    combeable: { label: "Combeable", category: "Ofensivas", points: 1, description: "Añade los efectos de Combo al movimiento especial." },
+    encadenable: { label: "Encadenable", category: "Ofensivas", points: 1, description: "Añade los efectos de Combo al movimiento especial." },
     derribador: { label: "Derribador", category: "Ofensivas", points: 1, description: "Deja en estado Derribado al objetivo." },
     destinoSeguro: { label: "Este ataque llegará a su destino", category: "Ofensivas", points: -4, description: "Siempre atina si se cumplen las condiciones descritas." },
     iniciativa: { label: "Iniciativa", category: "Ofensivas", points: -1, description: "Añade los efectos de Iniciador al movimiento especial." },
     patearSuelo: { label: "Patear el suelo", category: "Ofensivas", points: -1, description: "Solo ejecutable contra un objetivo Derribado." },
     rematador: { label: "Rematador", category: "Ofensivas", points: 0, description: "Añade los efectos de Remate al movimiento especial." },
-    rompeguardias: { label: "Rompeguardias", category: "Ofensivas", points: 2, description: "No puede ser deflectado (Parry)." },
+    rompeguardias: { label: "Rompeguardias", category: "Ofensivas", points: 2, description: "No puede ser parado (Parada)." },
 
     // Propiedades de Vitalidad
-    vigor: { label: "Vigor", category: "Vitalidad", points: 1, description: "Al acertar, otorga curación igual al valor base + potencia." },
-    sanador: { label: "Sanador", category: "Vitalidad", points: 2, description: "Otorga curación igual al valor base + potencia." },
-    desgastante: { label: "Desgastante", category: "Vitalidad", points: -2, description: "Te quita HP igual a la mitad del valor base + mitad de potencia." }
+    vigor: { label: "Vigor", category: "Vitalidad", points: 1, description: "Al acertar, otorga curación al usuario igual al valor base + potencia." },
+    sanador: { label: "Sanador", category: "Vitalidad", points: 2, description: "Otorga curación a otros personajes igual al valor base + potencia." },
+    desgastante: { label: "Desgastante", category: "Vitalidad", points: -2, description: "Te quita HP igual a la mitad del valor base." }
   }
 };
 
@@ -289,13 +437,17 @@ function formatSignedTerm(num) {
   return num >= 0 ? `+ ${num}` : `- ${Math.abs(num)}`;
 }
 
+function normalizePropertyKey(key) {
+  if (!key) return "";
+  return WINGS_CONFIG.specialMovePropertyAliases[key] || key;
+}
+
 function getArchetypeAttackDie(archetypeKey, dieKey) {
   const arch = WINGS_CONFIG.archetypes[archetypeKey];
   if (!arch || !dieKey) return null;
   const faces = arch.dice?.[dieKey];
   if (!faces) return null;
-  const count = dieKey === "lanzamiento" ? 1 + (arch.extraThrowDice || 0) : 1;
-  return `${count}d${faces}`;
+  return `1d${faces}`;
 }
 
 function getArchetypeTierDie(archetypeKey, tier) {
@@ -309,15 +461,43 @@ function getArchetypeTierDie(archetypeKey, tier) {
   return `1d${unique[midIdx]}`;
 }
 
-function evaluateSpecialMoveBalance(moveType, propertyKeys, isProjectile = false) {
+function lookupPerkMetadata(perkKey) {
+  if (WINGS_CONFIG.perks.general[perkKey]) {
+    return { key: perkKey, source: "General", ...WINGS_CONFIG.perks.general[perkKey] };
+  }
+  for (const [archKey, perkSet] of Object.entries(WINGS_CONFIG.perks.archetype)) {
+    if (perkSet[perkKey]) {
+      return {
+        key: perkKey,
+        source: WINGS_CONFIG.archetypes[archKey]?.label || archKey,
+        archetypeKey: archKey,
+        ...perkSet[perkKey]
+      };
+    }
+  }
+  return null;
+}
+
+function countPerk(perks, key) {
+  if (!Array.isArray(perks)) return 0;
+  let total = 0;
+  for (const p of perks) {
+    if (p === key) total += 1;
+  }
+  return total;
+}
+
+function evaluateSpecialMoveBalance(moveType, category, propertyKeys, isProjectile = false) {
   const rules = WINGS_CONFIG.specialMoveBalanceRules;
   const propMap = WINGS_CONFIG.specialMoveProperties;
+  const effectiveCategory = (category === "contacto" && isProjectile) ? "proyectil" : (category || "contacto");
 
   let rawPoints = 0;
   const counts = {};
   const validKeys = [];
 
-  for (const key of propertyKeys) {
+  for (const rawKey of propertyKeys || []) {
+    const key = normalizePropertyKey(rawKey);
     if (!key || !propMap[key]) continue;
     counts[key] = (counts[key] || 0) + 1;
     validKeys.push(key);
@@ -329,19 +509,22 @@ function evaluateSpecialMoveBalance(moveType, propertyKeys, isProjectile = false
     (b) => clampedPoints >= b.min && clampedPoints <= b.max
   ) || WINGS_CONFIG.specialMoveBalance[2];
 
+  const isLibre = moveType === "libre";
   const isInofensivo = validKeys.includes("inofensivo");
+  const isMultiple = validKeys.includes("multiple");
   const potenciaMinimaCount = counts.potenciaMinima || 0;
   const hitCount = validKeys.includes("triAtaque") ? 3 : (validKeys.includes("dobleGolpe") ? 2 : 1);
 
-  let supportBase = tier.baseValue;
+  let supportBase = isLibre ? Math.floor(tier.baseValue / 2) : tier.baseValue;
   if (potenciaMinimaCount > 0) {
     supportBase = Math.floor(supportBase / Math.pow(2, potenciaMinimaCount));
   }
   const effectiveBase = isInofensivo ? 0 : supportBase;
-  const perHitBase = hitCount > 1 ? Math.floor(effectiveBase / 2) : effectiveBase;
+  const perHitBase = (hitCount > 1 || isMultiple) ? Math.floor(effectiveBase / 2) : effectiveBase;
+  const paCost = isLibre ? 0 : tier.paCost;
 
   const warnings = [];
-  const maxAllowed = moveType === "libre" ? rules.maxPropsLibre : rules.maxPropsDefault;
+  const maxAllowed = isLibre ? rules.maxPropsLibre : rules.maxPropsDefault;
   if (validKeys.length > maxAllowed) {
     warnings.push(`Los movimientos de tipo ${WINGS_CONFIG.specialMoveTypes[moveType]?.tag || moveType} admiten máximo ${maxAllowed} propiedades.`);
   }
@@ -350,36 +533,67 @@ function evaluateSpecialMoveBalance(moveType, propertyKeys, isProjectile = false
       warnings.push(`No puedes colocar '${propMap[key].label}' más de ${rules.maxDuplicateProp} veces.`);
     }
   }
-  const hasDieProp = validKeys.some((k) => Boolean(propMap[k]?.archetypeDieTier));
-  if (isInofensivo && hasDieProp) {
-    warnings.push("'Inofensivo' no puede combinarse con propiedades que añaden dado de arquetipo.");
+
+  // Inofensivo: no otras propiedades de Potencia
+  const otherPotencia = validKeys.filter((k) => k !== "inofensivo" && propMap[k]?.category === "Potencia");
+  if (isInofensivo && otherPotencia.length > 0) {
+    warnings.push("'Inofensivo' no puede combinarse con ninguna otra propiedad de Potencia.");
   }
-  if (validKeys.includes("fortaleza") && (!validKeys.includes("contraataque") || !validKeys.includes("defensaAbsoluta"))) {
-    warnings.push("'Fortaleza' solo puede usarse si el movimiento posee 'Contraataque' y 'Defensa absoluta'.");
+
+  // Compatibilidad por categoría (tabla del documento)
+  const hasRangeProp = validKeys.some((k) => Boolean(propMap[k]?.isRange));
+  const hasAreaProp = validKeys.some((k) => propMap[k]?.category === "Área");
+
+  if (effectiveCategory === "proyectil") {
+    if (!hasRangeProp) {
+      warnings.push("La categoría Proyectil requiere obligatoriamente una propiedad de Rango.");
+    }
+    if (validKeys.includes("encadenable")) {
+      warnings.push("'Encadenable' no es compatible con la categoría Proyectil (salvo pasiva Zooner).");
+    }
+  }
+  if (effectiveCategory === "agarre") {
+    if (validKeys.includes("rompeguardias")) {
+      warnings.push("'Rompeguardias' no es compatible con Agarre (Command Grab).");
+    }
+    if (hasAreaProp) {
+      warnings.push("Las propiedades de Área/Rango no son compatibles con Agarre (Command Grab).");
+    }
+  }
+  if (effectiveCategory === "contraataque" && validKeys.includes("encadenable")) {
+    warnings.push("'Encadenable' no es compatible con la categoría Contraataque.");
+  }
+  if ((validKeys.includes("radio") || validKeys.includes("radioPersonal")) && !hasRangeProp) {
+    warnings.push("'Radio' y 'Radio personal' requieren una propiedad de Rango.");
   }
 
   const computedTags = [];
   const typeTag = WINGS_CONFIG.specialMoveTypes[moveType]?.tag;
+  const catLabel = WINGS_CONFIG.specialMoveCategories[effectiveCategory]?.label;
   if (typeTag) computedTags.push(typeTag);
-  computedTags.push("Especial");
-  if (isProjectile) computedTags.push("Proyectil");
+  if (catLabel) computedTags.push(catLabel);
   if (validKeys.includes("iniciativa")) computedTags.push("Iniciador");
-  if (validKeys.includes("combeable")) computedTags.push("Combo");
+  if (validKeys.includes("encadenable")) computedTags.push("Combo");
   if (validKeys.includes("rematador")) computedTags.push("Remate");
   if (validKeys.includes("rompeguardias")) computedTags.push("Rompeguardias");
-  if (validKeys.includes("contraataque")) computedTags.push("Contraataque");
-  if (validKeys.includes("inofensivo")) computedTags.push("Inofensivo");
+  if (validKeys.includes("contragolpe")) computedTags.push("Contragolpe");
+  if (validKeys.includes("disruptor")) computedTags.push("Disruptor");
+  if (validKeys.includes("reflector")) computedTags.push("Reflector");
+  if (isMultiple) computedTags.push("Múltiple");
+  if (isInofensivo) computedTags.push("Inofensivo");
 
   return {
+    effectiveCategory,
     rawPoints,
     clampedPoints,
     isClamped: rawPoints !== clampedPoints,
     tier,
-    paCost: tier.paCost,
+    paCost,
     damageBase: effectiveBase,
     supportBase,
     perHitDamageBase: perHitBase,
     hitCount,
+    isMultiple,
     isInofensivo,
     warnings,
     computedTags
@@ -399,6 +613,14 @@ function makeAttributeField(label) {
   });
 }
 
+function makeSkillProficiencySchema() {
+  const fields = {};
+  for (const key of Object.keys(WINGS_CONFIG.skills)) {
+    fields[key] = new BooleanField({ initial: false });
+  }
+  return new SchemaField(fields);
+}
+
 class WingsActorDataModel extends TypeDataModel {
   static defineSchema() {
     const { basePA, maxConfidence } = WINGS_CONFIG.combatRules;
@@ -412,6 +634,7 @@ class WingsActorDataModel extends TypeDataModel {
         wits: makeAttributeField(WINGS_CONFIG.attributes.wits.label),
         presence: makeAttributeField(WINGS_CONFIG.attributes.presence.label)
       }),
+      skillProficiencies: makeSkillProficiencySchema(),
       resources: new SchemaField({
         hp: new SchemaField({
           value: new NumberField({ required: true, integer: true, initial: 100 }),
@@ -426,11 +649,46 @@ class WingsActorDataModel extends TypeDataModel {
           max: new NumberField({ required: true, integer: true, min: 0, max: maxConfidence, initial: maxConfidence })
         })
       }),
+      progression: new SchemaField({
+        progress: new NumberField({ required: true, integer: true, min: 0, initial: 0 }),
+        wings: new NumberField({ required: true, integer: true, min: 0, initial: 0 })
+      }),
+      gimmicks: new ArrayField(
+        new SchemaField({
+          name: new StringField({ initial: "" }),
+          description: new StringField({ initial: "" })
+        }),
+        { initial: [] }
+      ),
+      perks: new ArrayField(new StringField({ blank: false }), { initial: [] }),
+      ruptureMoves: new ArrayField(
+        new SchemaField({
+          name: new StringField({ initial: "Nuevo Movimiento de Ruptura" }),
+          confidenceCost: new NumberField({ required: true, integer: true, min: 1, max: 10, initial: 3 }),
+          trigger: new StringField({ initial: "" }),
+          description: new StringField({ initial: "" })
+        }),
+        { initial: [] }
+      ),
+      biography: new SchemaField({
+        height: new StringField({ initial: "" }),
+        weight: new StringField({ initial: "" }),
+        age: new StringField({ initial: "" }),
+        gender: new StringField({ initial: "" }),
+        nationality: new StringField({ initial: "" }),
+        origin: new StringField({ initial: "" }),
+        affiliation: new StringField({ initial: "" }),
+        appearance: new StringField({ initial: "" }),
+        backstory: new StringField({ initial: "" }),
+        personality: new StringField({ initial: "" }),
+        notes: new StringField({ initial: "" })
+      }),
       combat: new SchemaField({
         inCombo: new BooleanField({ initial: false }),
         comboHits: new NumberField({ required: true, integer: true, min: 0, initial: 0 }),
         cancelNextFinisher: new BooleanField({ initial: false }),
         sprintBonus: new NumberField({ required: true, integer: true, min: 0, initial: 0 }),
+        parriesThisRound: new NumberField({ required: true, integer: true, min: 0, initial: 0 }),
         attackStat: new StringField({ initial: "technique" }),
         lastRollFormula: new StringField({ initial: "" }),
         lastRollLabel: new StringField({ initial: "" })
@@ -445,11 +703,22 @@ class WingsActorDataModel extends TypeDataModel {
       }
     }
 
-    this.resources.hp.max = WINGS_CONFIG.derivedStats.calcMaxHP(this.attributes);
-    this.resources.pa.max = WINGS_CONFIG.derivedStats.calcMaxPA(this.archetype);
+    const perks = this.perks || [];
+    const hasRobusto = perks.includes("robusto");
+    const hasPasoLigero = perks.includes("pasoLigero");
+    const hasEspiritu = perks.includes("espirituDeLucha");
+    const hasConstruido = perks.includes("construidoDiferente");
+    const hasEscudero = perks.includes("escudero");
+    const hasReflejos = perks.includes("reflejos");
+    const polifaceticoCount = countPerk(perks, "polifacetico");
+    const aprendizajeCount = Math.min(3, countPerk(perks, "aprendizaje"));
+    const audazCount = Math.min(3, countPerk(perks, "audaz"));
+
+    this.resources.hp.max = WINGS_CONFIG.derivedStats.calcMaxHP(this.attributes, hasRobusto);
+    this.resources.pa.max = WINGS_CONFIG.derivedStats.calcMaxPA(this.archetype, hasEspiritu);
     this.resources.confidence.max = WINGS_CONFIG.combatRules.maxConfidence;
 
-    const baseVM = WINGS_CONFIG.derivedStats.calcVM(this.attributes);
+    const baseVM = WINGS_CONFIG.derivedStats.calcVM(this.attributes, hasPasoLigero);
     const sprintBonus = this.combat.sprintBonus || 0;
     const extraMitigation = this.combat.inCombo
       ? Math.min(
@@ -458,11 +727,28 @@ class WingsActorDataModel extends TypeDataModel {
         )
       : 0;
 
+    const proficientSkillCount = Object.values(this.skillProficiencies || {}).filter(Boolean).length;
+    const maxSkills = WINGS_CONFIG.combatRules.baseMaxSkills
+      + Math.floor(Math.max(0, this.attributes.wits.value) / 2)
+      + polifaceticoCount;
+    const maxSpecialMoves = WINGS_CONFIG.combatRules.baseMaxSpecialMoves
+      + Math.floor(Math.max(0, this.attributes.technique.value) / 2)
+      + aprendizajeCount;
+    const maxRuptureMoves = WINGS_CONFIG.combatRules.baseMaxRuptureMoves + audazCount;
+
     this.derived = {
       vm: baseVM,
       turnVM: baseVM + sprintBonus,
-      mt: WINGS_CONFIG.derivedStats.calcMT(this.attributes),
-      comboMitigation: extraMitigation
+      mt: WINGS_CONFIG.derivedStats.calcMT(this.attributes, hasConstruido),
+      guardMod: this.attributes.technique.value,
+      parryDie: hasEscudero ? WINGS_CONFIG.combatRules.escuderoParryDie : WINGS_CONFIG.combatRules.parryBonusDie,
+      parryBonus: hasReflejos ? 1 : 0,
+      comboMitigation: extraMitigation,
+      proficientSkillCount,
+      maxSkills,
+      maxSpecialMoves,
+      maxRuptureMoves,
+      progressPercent: Math.max(0, Math.min(100, Math.round((this.progression.progress / WINGS_CONFIG.combatRules.progressPerWing) * 100)))
     };
   }
 }
@@ -475,23 +761,30 @@ class WingsSpecialMoveDataModel extends TypeDataModel {
         initial: "inmediato",
         choices: Object.keys(WINGS_CONFIG.specialMoveTypes)
       }),
+      category: new StringField({
+        required: true,
+        initial: "contacto",
+        choices: Object.keys(WINGS_CONFIG.specialMoveCategories)
+      }),
       trigger: new StringField({ initial: "" }),
       isProjectile: new BooleanField({ initial: false }),
       properties: new ArrayField(new StringField({ blank: false }), { initial: [] }),
       paCost: new NumberField({ required: true, integer: true, min: 0, initial: 2 }),
       damageBase: new NumberField({ required: true, integer: true, min: 0, initial: 18 }),
-      tags: new StringField({ initial: "Inmediato · Especial" }),
+      tags: new StringField({ initial: "Inmediato · Contacto" }),
       description: new StringField({ initial: "" })
     };
   }
 
   prepareDerivedData() {
-    const evalResult = evaluateSpecialMoveBalance(this.moveType, this.properties, this.isProjectile);
+    const evalResult = evaluateSpecialMoveBalance(this.moveType, this.category, this.properties, this.isProjectile);
+    this.effectiveCategory = evalResult.effectiveCategory;
     this.paCost = evalResult.paCost;
     this.damageBase = evalResult.damageBase;
     this.supportBase = evalResult.supportBase;
     this.perHitDamageBase = evalResult.perHitDamageBase;
     this.hitCount = evalResult.hitCount;
+    this.isMultiple = evalResult.isMultiple;
     this.isInofensivo = evalResult.isInofensivo;
     this.computedTags = evalResult.computedTags;
     this.tags = evalResult.computedTags.join(" · ");
@@ -507,7 +800,7 @@ class WingsSpecialMoveDataModel extends TypeDataModel {
 
 /**
  * ============================================================================
- * 3. CLASE ACTOR (LÓGICA DE TIRADAS, COMBOS, CONFIANZA Y ARQUETIPOS)
+ * 3. CLASE ACTOR (LÓGICA DE TIRADAS, COMBOS, CONFIANZA, PERKS Y ARQUETIPOS)
  * ============================================================================
  */
 class WingsActor extends Actor {
@@ -528,14 +821,18 @@ class WingsActor extends Actor {
     const skill = WINGS_CONFIG.skills[skillKey];
     if (!skill) return;
     const attr = this.system.attributes[skill.attr];
-    const mod = attr?.value ?? 0;
-    const formula = `2d6 ${formatSignedTerm(mod)}`;
-    const label = `Habilidad: ${skill.name} (${attr?.label || skill.attr})`;
-    const roll = await new Roll("2d6 + @mod", { mod }).evaluate();
+    const isProficient = Boolean(this.system.skillProficiencies?.[skillKey]);
+    const mod = isProficient ? (attr?.value ?? 0) : 0;
+    const formula = isProficient ? `2d6 ${formatSignedTerm(mod)}` : "2d6";
+    const profTag = isProficient ? `Con proficiencia (${attr?.label || skill.attr} ${formatPoints(mod)})` : "Sin proficiencia (solo 2d6)";
+    const label = `Habilidad: ${skill.name}`;
+    const roll = isProficient
+      ? await new Roll("2d6 + @mod", { mod }).evaluate()
+      : await new Roll("2d6").evaluate();
     await this.#recordLastRoll(formula, label);
     await roll.toMessage({
       speaker: ChatMessage.getSpeaker({ actor: this }),
-      flavor: `<strong>${label}</strong><p style="font-size:12px;color:#555;margin:2px 0 0;">${skill.description}</p>`
+      flavor: `<strong>${label}</strong> — <em>${profTag}</em><p style="font-size:12px;color:#555;margin:2px 0 0;">${skill.description}</p>`
     });
   }
 
@@ -543,26 +840,41 @@ class WingsActor extends Actor {
     const sys = this.system;
     const tech = sys.attributes.technique.value;
     const parryCost = WINGS_CONFIG.combatRules.parryPACost;
+    const parryDie = sys.derived?.parryDie || WINGS_CONFIG.combatRules.parryBonusDie;
+    const parryBonus = sys.derived?.parryBonus || 0;
+
+    let counterBonusNote = "";
 
     if (isParry) {
       if (sys.resources.pa.value < parryCost) {
-        return ui.notifications.warn(`No tienes suficientes PA para realizar un Parry (${parryCost} PA).`);
+        return ui.notifications.warn(`No tienes suficientes PA para realizar una Parada (${parryCost} PA).`);
       }
-      await this.update({ "system.resources.pa.value": sys.resources.pa.value - parryCost });
+      const nextParries = (sys.combat.parriesThisRound || 0) + 1;
+      const updateData = {
+        "system.resources.pa.value": sys.resources.pa.value - parryCost,
+        "system.combat.parriesThisRound": nextParries
+      };
+      if (sys.archetype === "counter" && nextParries > 1) {
+        const nextConf = Math.min(
+          WINGS_CONFIG.combatRules.maxConfidence,
+          sys.resources.confidence.value + WINGS_CONFIG.combatRules.counterMultiParryConfidence
+        );
+        updateData["system.resources.confidence.value"] = nextConf;
+        counterBonusNote = `<p style="color:#7e22ce;font-weight:bold;font-size:12px;margin:4px 0 0;">Pasiva Counter/Reversal (+${WINGS_CONFIG.combatRules.counterMultiParryConfidence} Confianza por múltiples Paradas — Total: ${nextConf}/${WINGS_CONFIG.combatRules.maxConfidence}).</p>`;
+      }
+      await this.update(updateData);
     }
 
+    const bonusPart = isParry && parryBonus > 0 ? ` + ${parryBonus}` : "";
     const formula = isParry
-      ? `2d6 ${formatSignedTerm(tech)} + ${WINGS_CONFIG.combatRules.parryBonusDie}`
+      ? `2d6 ${formatSignedTerm(tech)} + ${parryDie}${bonusPart}`
       : `2d6 ${formatSignedTerm(tech)}`;
-    const title = isParry ? `Parry (Reacción - ${parryCost} PA)` : "Tirada de Guardia";
+    const title = isParry ? `Parada Manual (Reacción - ${parryCost} PA)` : "Guardia Manual";
     const roll = await new Roll(formula).evaluate();
     await this.#recordLastRoll(formula, title);
 
-    const counterPassive = isParry && sys.archetype === "counter"
-      ? `<p style="color:#58180d;font-size:12px;"><em>Pasiva Counter/Reversal: Puedes contraatacar sin costo de PA si bloqueas (sin combos).</em></p>`
-      : "";
     const extra = isParry
-      ? `<p><em>Si bloqueas con éxito en rango de toque, puedes gastar 1 PA extra para Lanzamiento o Ataque en Carrera.</em></p>${counterPassive}`
+      ? `<p style="font-size:12px;margin:4px 0 0;"><em>Si bloqueas con éxito en rango de toque, puedes gastar 1 PA extra para Lanzamiento o Ataque en Carrera.</em></p>${counterBonusNote}`
       : "";
 
     await roll.toMessage({
@@ -615,7 +927,8 @@ class WingsActor extends Actor {
     }
 
     const archDie = action.archetypeDieKey ? getArchetypeAttackDie(sys.archetype, action.archetypeDieKey) : null;
-    const baseFlatDmg = action.dmgFlat(attrs);
+    const punosBonus = actionKey === "ligero" && (sys.perks || []).includes("punosVeloces") ? 2 : 0;
+    const baseFlatDmg = action.dmgFlat(attrs) + punosBonus;
     const atkStatKey = sys.combat.attackStat || "technique";
     const baseAtkMod = attrs[atkStatKey]?.value ?? 0;
     const actionAtkBonus = action.atkBonus(attrs);
@@ -636,7 +949,7 @@ class WingsActor extends Actor {
       isIniciador,
       isCombo,
       isRemate,
-      isGrapplerThrow: sys.archetype === "grappler" && actionKey === "lanzamiento",
+      isThrow: actionKey === "lanzamiento",
       effectHtml
     });
   }
@@ -648,18 +961,22 @@ class WingsActor extends Actor {
     const sys = this.system;
     const attrs = sys.attributes;
     const mSys = item.system;
-    const props = mSys.properties || [];
+    const props = (mSys.properties || []).map(normalizePropertyKey);
     const propMap = WINGS_CONFIG.specialMoveProperties;
+    const category = mSys.effectiveCategory || mSys.category || "contacto";
 
     const isIniciador = props.includes("iniciativa");
-    const isCombo = props.includes("combeable") || (sys.archetype === "zooner" && mSys.isProjectile);
+    const isCombo = props.includes("encadenable") || (sys.archetype === "zooner" && category === "proyectil");
     const isRemate = props.includes("rematador");
     const isInofensivo = mSys.isInofensivo || props.includes("inofensivo");
     const isAutoHit = props.includes("destinoSeguro");
     const isRompeguardias = props.includes("rompeguardias");
+    const isCommandGrab = category === "agarre";
     const coverImg = item.img || "";
 
-    const finalCost = this.#getEffectivePACost(mSys.paCost || 1, sys.combat.inCombo && isCombo);
+    const baseCost = mSys.moveType === "libre" ? 0 : (mSys.paCost ?? 2);
+    const finalCost = baseCost === 0 ? 0 : this.#getEffectivePACost(baseCost, sys.combat.inCombo && isCombo);
+
     if (sys.resources.pa.value < finalCost) {
       return ui.notifications.warn(`No tienes suficientes PA para ${item.name} (${finalCost} PA).`);
     }
@@ -670,7 +987,29 @@ class WingsActor extends Actor {
       .filter(Boolean)
       .map((p) => `<li><strong>${p.label}:</strong> ${p.description}</li>`)
       .join("");
+    const coverBanner = coverImg && !coverImg.endsWith("item-bag.svg")
+      ? `<div style="margin:0 0 6px;"><img src="${coverImg}" alt="${item.name}" style="width:100%;max-height:110px;object-fit:cover;border-radius:3px;border:1px solid #cbd5e1;"/></div>`
+      : "";
+
+    // Categoría Contraataque: tirada de moneda (1d2) antes de gastar PA
+    let counterCoinNote = "";
+    if (category === "contraataque") {
+      const coinRoll = await new Roll("1d2").evaluate();
+      if (coinRoll.total === 2) {
+        return coinRoll.toMessage({
+          speaker: ChatMessage.getSpeaker({ actor: this }),
+          flavor: `<div>
+            ${coverBanner}
+            <h3 style="margin:0;">Contraataque fallido: ${item.name}</h3>
+            <p style="color:#b91c1c;font-weight:bold;margin:4px 0;">Resultado 1d2 = 2: el contraataque no se activa (no pierdes PA).</p>
+          </div>`
+        });
+      }
+      counterCoinNote = `<p style="color:#15803d;font-weight:bold;font-size:12px;margin:4px 0;">Moneda de Contraataque (1d2 = 1): ¡Contraataque activado!</p>`;
+    }
+
     const effectHtml = [
+      counterCoinNote,
       propDescriptions ? `<ul style="font-size:12px;margin:4px 0 4px 16px;padding:0;">${propDescriptions}</ul>` : "",
       mSys.description ? `<p style="font-size:12px;color:#555;margin:2px 0 0;">${mSys.description}</p>` : ""
     ].join("");
@@ -688,10 +1027,6 @@ class WingsActor extends Actor {
         "system.combat.cancelNextFinisher": false
       });
 
-      const coverBanner = coverImg && !coverImg.endsWith("item-bag.svg")
-        ? `<div style="margin:0 0 6px;"><img src="${coverImg}" alt="${item.name}" style="width:100%;max-height:110px;object-fit:cover;border-radius:3px;border:1px solid #334155;"/></div>`
-        : "";
-
       return ChatMessage.create({
         speaker: ChatMessage.getSpeaker({ actor: this }),
         content: `<div>
@@ -707,7 +1042,7 @@ class WingsActor extends Actor {
     const qualityProp = props.find((k) => Boolean(propMap[k]?.skillKey));
     const atkAttrKey = qualityProp
       ? WINGS_CONFIG.skills[propMap[qualityProp].skillKey]?.attr || "technique"
-      : (sys.combat.attackStat || "technique");
+      : (isCommandGrab ? "might" : (sys.combat.attackStat || "technique"));
     const atkAttrLabel = WINGS_CONFIG.attributes[atkAttrKey]?.label || atkAttrKey;
     const baseAtkMod = attrs[atkAttrKey]?.value ?? 0;
 
@@ -716,8 +1051,31 @@ class WingsActor extends Actor {
       .map((k) => getArchetypeTierDie(sys.archetype, propMap[k].archetypeDieTier))
       .filter(Boolean);
 
-    const hitCount = mSys.hitCount || 1;
-    const perHitBase = mSys.perHitDamageBase ?? mSys.damageBase;
+    // Pasiva Grappler: dado adicional de arquetipo en Command Grabs
+    if (isCommandGrab && sys.archetype === "grappler") {
+      const extraDie = getArchetypeTierDie("grappler", "potente");
+      if (extraDie) archDiceTerms.push(extraDie);
+    }
+
+    // Ejecuciones: Múltiple (1d4 hasta sacar 1), Tri-ataque (3), Doble Golpe (2), o 1
+    let hitCount = mSys.hitCount || 1;
+    let multipleNote = "";
+    if (mSys.isMultiple || props.includes("multiple")) {
+      const d4Rolls = [];
+      let count = 0;
+      for (let step = 0; step < 10; step += 1) {
+        const r = await new Roll("1d4").evaluate();
+        d4Rolls.push(r.total);
+        count += 1;
+        if (r.total === 1) break;
+      }
+      hitCount = count;
+      multipleNote = `<p style="font-size:12px;color:#1d4ed8;font-weight:bold;margin:4px 0;">Múltiple (1d4: [${d4Rolls.join(", ")}]): ${hitCount} ejecución(es).</p>`;
+    }
+
+    const perHitBase = (hitCount > 1 || mSys.isMultiple)
+      ? Math.floor((mSys.damageBase ?? 0) / 2)
+      : (mSys.damageBase ?? 0);
 
     return this.#dispatchAttackSequence({
       title: item.name,
@@ -732,12 +1090,34 @@ class WingsActor extends Actor {
       hitCount,
       isAutoHit,
       isRompeguardias,
+      isCommandGrab,
       coverImg,
       isIniciador,
       isCombo,
       isRemate,
-      isGrapplerThrow: false,
-      effectHtml
+      isThrow: false,
+      effectHtml: `${multipleNote}${effectHtml}`
+    });
+  }
+
+  async useRuptureMove(index) {
+    const move = this.system.ruptureMoves?.[index];
+    if (!move) return;
+    const cost = move.confidenceCost || 1;
+    if (this.system.resources.confidence.value < cost) {
+      return ui.notifications.warn(`No tienes suficiente Confianza para ${move.name} (${cost} Confianza).`);
+    }
+    const nextConf = Math.max(0, this.system.resources.confidence.value - cost);
+    await this.update({ "system.resources.confidence.value": nextConf });
+
+    return ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor: this }),
+      content: `<div>
+        <h3 style="margin:0;color:#6b21a8;">Movimiento de Ruptura: ${move.name} (-${cost} Confianza)</h3>
+        ${move.trigger ? `<p style="font-size:12px;margin:4px 0;"><strong>Condición / Acción previa:</strong> ${move.trigger}</p>` : ""}
+        ${move.description ? `<p style="margin:4px 0;">${move.description}</p>` : ""}
+        <p style="font-size:12px;color:#555;margin:4px 0 0;">Confianza restante: <strong>${nextConf}/${WINGS_CONFIG.combatRules.maxConfidence}</strong>.</p>
+      </div>`
     });
   }
 
@@ -779,7 +1159,7 @@ class WingsActor extends Actor {
     };
 
     const applyBtnHtml = `<div style="margin-top:6px;">
-      <button type="button" data-wings-chat-action="applyDamage" style="width:100%;padding:5px 8px;background:#7f1d1d;color:#fff;border:1px solid #ff2e55;border-radius:3px;font-weight:bold;cursor:pointer;">
+      <button type="button" data-wings-chat-action="applyDamage" style="width:100%;padding:5px 8px;background:#991b1b;color:#fff;border:1px solid #dc2626;border-radius:3px;font-weight:bold;cursor:pointer;">
         Aplicar Daño al Objetivo (${dmgRoll.total} - MT)
       </button>
     </div>`;
@@ -789,7 +1169,7 @@ class WingsActor extends Actor {
       flags: { "wings-of-relience": { damagePayload } },
       flavor: `<div>
         <h3 style="margin:0;">Daño: ${payload.actionName}</h3>
-        <p style="font-size:14px;margin:4px 0;"><strong>Total:</strong> <span style="color:#c0392b;font-weight:bold;">${dmgRoll.total}</span> <code>(${breakdown})</code> <em>(${mtNote})</em></p>
+        <p style="font-size:14px;margin:4px 0;"><strong>Total:</strong> <span style="color:#b91c1c;font-weight:bold;">${dmgRoll.total}</span> <code>(${breakdown})</code> <em>(${mtNote})</em></p>
         ${payload.effectHtml || ""}
         ${applyBtnHtml}
       </div>`
@@ -834,7 +1214,7 @@ class WingsActor extends Actor {
       const mtText = ignoreMT ? "ignora MT" : `${damage} - ${totalMT} MT`;
 
       appliedLines.push(
-        `<li><strong>${targetActor.name}</strong> recibe <strong style="color:#c0392b;">${netDamage}</strong> de daño (${mtText}) — HP: <strong>${nextHP}/${targetActor.system.resources.hp.max}</strong>${defeatNote}</li>`
+        `<li><strong>${targetActor.name}</strong> recibe <strong style="color:#b91c1c;">${netDamage}</strong> de daño (${mtText}) — HP: <strong>${nextHP}/${targetActor.system.resources.hp.max}</strong>${defeatNote}</li>`
       );
     }
 
@@ -850,9 +1230,9 @@ class WingsActor extends Actor {
           attacker.system.resources.confidence.value + reward
         );
         await attacker.update({ "system.resources.confidence.value": nextConf });
-        confidenceNote = `<p style="color:#a855f7;font-weight:bold;margin:6px 0 0;">${attacker.name} recibe +${reward} Confianza por reducir a 0 HP al oponente (Total: ${nextConf}/${WINGS_CONFIG.combatRules.maxConfidence}).</p>`;
+        confidenceNote = `<p style="color:#7e22ce;font-weight:bold;margin:6px 0 0;">${attacker.name} recibe +${reward} Confianza por reducir a 0 HP al oponente (Total: ${nextConf}/${WINGS_CONFIG.combatRules.maxConfidence}).</p>`;
       } else if (attacker) {
-        confidenceNote = `<p style="color:#a855f7;font-weight:bold;margin:6px 0 0;">El DJ debe otorgar +${reward} Confianza a ${attacker.name} por reducir a 0 HP al oponente.</p>`;
+        confidenceNote = `<p style="color:#7e22ce;font-weight:bold;margin:6px 0 0;">El DJ debe otorgar +${reward} Confianza a ${attacker.name} por reducir a 0 HP al oponente.</p>`;
       }
     }
 
@@ -870,10 +1250,13 @@ class WingsActor extends Actor {
     if (!payload) return;
 
     if (payload.wasInCombo) {
-      return ui.notifications.warn("No se puede usar Parry durante un combo.");
+      return ui.notifications.warn("No se puede usar Parada durante un combo.");
     }
     if (payload.isRompeguardias) {
       return ui.notifications.warn("Este ataque tiene Rompeguardias y no puede ser parado.");
+    }
+    if (payload.isCommandGrab) {
+      return ui.notifications.warn("Los Agarres (Command Grabs) no pueden ser detenidos con Parada.");
     }
 
     const guardResults = payload.guardResults || [];
@@ -904,7 +1287,7 @@ class WingsActor extends Actor {
     }
 
     if (!defender) {
-      return ui.notifications.warn("Selecciona tu token (o marca objetivo) para realizar Parry manual.");
+      return ui.notifications.warn("Selecciona tu token (o marca objetivo) para realizar Parada manual.");
     }
 
     if (!matchedGuardEntry) {
@@ -913,26 +1296,41 @@ class WingsActor extends Actor {
 
     const parryCost = WINGS_CONFIG.combatRules.parryPACost;
     if (defender.system.resources.pa.value < parryCost) {
-      return ui.notifications.warn(`${defender.name} no tiene suficientes PA para realizar un Parry (${parryCost} PA).`);
+      return ui.notifications.warn(`${defender.name} no tiene suficientes PA para realizar una Parada (${parryCost} PA).`);
     }
 
-    await defender.update({ "system.resources.pa.value": defender.system.resources.pa.value - parryCost });
+    const nextParries = (defender.system.combat.parriesThisRound || 0) + 1;
+    const updateData = {
+      "system.resources.pa.value": defender.system.resources.pa.value - parryCost,
+      "system.combat.parriesThisRound": nextParries
+    };
+    let counterBonusNote = "";
+    if (defender.system.archetype === "counter" && nextParries > 1) {
+      const nextConf = Math.min(
+        WINGS_CONFIG.combatRules.maxConfidence,
+        defender.system.resources.confidence.value + WINGS_CONFIG.combatRules.counterMultiParryConfidence
+      );
+      updateData["system.resources.confidence.value"] = nextConf;
+      counterBonusNote = `<p style="color:#7e22ce;font-weight:bold;font-size:12px;margin:4px 0 0;">Pasiva Counter/Reversal (+${WINGS_CONFIG.combatRules.counterMultiParryConfidence} Confianza por múltiples Paradas — Total: ${nextConf}/${WINGS_CONFIG.combatRules.maxConfidence}).</p>`;
+    }
 
-    const parryRoll = await new Roll(WINGS_CONFIG.combatRules.parryBonusDie).evaluate();
+    await defender.update(updateData);
+
+    const parryDie = defender.system.derived?.parryDie || WINGS_CONFIG.combatRules.parryBonusDie;
+    const parryBonus = defender.system.derived?.parryBonus || 0;
+    const parryFormula = parryBonus > 0 ? `${parryDie} + ${parryBonus}` : parryDie;
+    const parryRoll = await new Roll(parryFormula).evaluate();
     const newGuardTotal = matchedGuardEntry.guardTotal + parryRoll.total;
     const blocked = payload.atkTotal <= newGuardTotal;
-    const counterNote = defender.system.archetype === "counter"
-      ? `<p style="color:#58180d;font-size:12px;margin:4px 0 0;"><em>Pasiva Counter/Reversal: Puedes contraatacar sin costo de PA si bloqueas (sin combos).</em></p>`
-      : "";
 
     const resultLine = blocked
-      ? `<p style="color:#16a34a;font-weight:bold;margin:4px 0;">PARRY EXITOSO: Ataque bloqueado (${matchedGuardEntry.guardTotal} Guardia + ${parryRoll.total} Parry = ${newGuardTotal} vs ${payload.atkTotal} Ataque).</p><p style="font-size:12px;margin:2px 0 0;"><em>Si estás en rango de toque, puedes gastar 1 PA extra para Lanzamiento o Ataque en Carrera.</em></p>${counterNote}`
-      : `<p style="color:#dc2626;font-weight:bold;margin:4px 0;">PARRY INSUFICIENTE: El ataque supera la defensa (${matchedGuardEntry.guardTotal} Guardia + ${parryRoll.total} Parry = ${newGuardTotal} vs ${payload.atkTotal} Ataque).</p>`;
+      ? `<p style="color:#15803d;font-weight:bold;margin:4px 0;">PARADA EXITOSA: Ataque bloqueado (${matchedGuardEntry.guardTotal} Guardia + ${parryRoll.total} Parada = ${newGuardTotal} vs ${payload.atkTotal} Ataque).</p><p style="font-size:12px;margin:2px 0 0;"><em>Si estás en rango de toque, puedes gastar 1 PA extra para Lanzamiento o Ataque en Carrera.</em></p>${counterBonusNote}`
+      : `<p style="color:#b91c1c;font-weight:bold;margin:4px 0;">PARADA INSUFICIENTE: El ataque supera la defensa (${matchedGuardEntry.guardTotal} Guardia + ${parryRoll.total} Parada = ${newGuardTotal} vs ${payload.atkTotal} Ataque).</p>${counterBonusNote}`;
 
     return parryRoll.toMessage({
       speaker: ChatMessage.getSpeaker({ actor: defender }),
       flavor: `<div>
-        <h3 style="margin:0;">Parry Manual de ${defender.name} (${parryCost} PA)</h3>
+        <h3 style="margin:0;">Parada Manual de ${defender.name} (${parryCost} PA)</h3>
         <p style="font-size:12px;margin:2px 0;"><strong>Contra:</strong> ${payload.actionName}</p>
         ${resultLine}
       </div>`
@@ -942,7 +1340,10 @@ class WingsActor extends Actor {
   async useBurla() {
     const sys = this.system;
     const cost = WINGS_CONFIG.combatRules.burlaPACost;
-    const gain = WINGS_CONFIG.combatRules.burlaConfidenceGain;
+    const hasHeroe = (sys.perks || []).includes("elHeroeDeLosNinos");
+    const gain = hasHeroe
+      ? WINGS_CONFIG.combatRules.burlaHeroeConfidenceGain
+      : WINGS_CONFIG.combatRules.burlaConfidenceGain;
 
     if (sys.resources.pa.value < cost) {
       return ui.notifications.warn(`No tienes suficientes PA para Burla (${cost} PA).`);
@@ -961,7 +1362,7 @@ class WingsActor extends Actor {
       speaker: ChatMessage.getSpeaker({ actor: this }),
       content: `<div>
         <h3 style="margin:0;">Burla (${cost} PA)</h3>
-        <p style="margin:4px 0;">Te mofas de tu oponente. <strong>+${gain} Confianza</strong> (Actual: <strong>${nextConf}/${WINGS_CONFIG.combatRules.maxConfidence}</strong>).</p>
+        <p style="margin:4px 0;">Te mofas de tu oponente. <strong>+${gain} Confianza</strong>${hasHeroe ? " (El héroe de los niños)" : ""} (Actual: <strong>${nextConf}/${WINGS_CONFIG.combatRules.maxConfidence}</strong>).</p>
       </div>`
     });
   }
@@ -1051,7 +1452,7 @@ class WingsActor extends Actor {
       speaker: ChatMessage.getSpeaker({ actor: this }),
       content: `<div>
         <h3 style="margin:0;">Cancel (-${cost} Confianza)</h3>
-        <p style="margin:4px 0;">¡Remate cancelado! <strong>En Combo</strong> se mantiene activo (Golpes acumulados: <strong>${currentHits}</strong>).</p>
+        <p style="margin:4px 0;">Remate cancelado. <strong>En Combo</strong> se mantiene activo (Golpes acumulados: <strong>${currentHits}</strong>).</p>
         <p style="font-size:12px;color:#555;margin:0;">Confianza restante: <strong>${nextConf}/${WINGS_CONFIG.combatRules.maxConfidence}</strong>.</p>
       </div>`
     });
@@ -1065,7 +1466,7 @@ class WingsActor extends Actor {
     );
   }
 
-  async #applyAttackSpendAndCombo({ paCost, isIniciador, isCombo, isRemate, isGrapplerThrow }) {
+  async #applyAttackSpendAndCombo({ paCost, isIniciador, isCombo, isRemate }) {
     const sys = this.system;
     const rules = WINGS_CONFIG.combatRules;
     const wasInCombo = sys.combat.inCombo;
@@ -1076,7 +1477,6 @@ class WingsActor extends Actor {
     let isFinisherTriggered = false;
     let cancelConsumed = false;
     let confidenceGain = 0;
-    let grapplerBonusGain = 0;
 
     if (wasInCombo) {
       newComboHits = (sys.combat.comboHits || 0) + 1;
@@ -1084,9 +1484,6 @@ class WingsActor extends Actor {
         isFinisherTriggered = true;
         if (newComboHits >= rules.comboConfidenceThreshold) {
           confidenceGain = rules.comboConfidenceReward;
-          if (isGrapplerThrow) {
-            grapplerBonusGain = rules.grapplerThrowConfidenceBonus;
-          }
         }
         if (sys.combat.cancelNextFinisher) {
           nextComboState = true;
@@ -1104,8 +1501,7 @@ class WingsActor extends Actor {
       newComboHits = 1;
     }
 
-    const totalConfGain = confidenceGain + grapplerBonusGain;
-    const nextConfidence = Math.min(rules.maxConfidence, sys.resources.confidence.value + totalConfGain);
+    const nextConfidence = Math.min(rules.maxConfidence, sys.resources.confidence.value + confidenceGain);
 
     await this.update({
       "system.resources.pa.value": sys.resources.pa.value - paCost,
@@ -1126,7 +1522,6 @@ class WingsActor extends Actor {
       isFinisherTriggered,
       cancelConsumed,
       confidenceGain,
-      grapplerBonusGain,
       nextConfidence,
       comboEnded: wasInCombo && !nextComboState
     };
@@ -1135,43 +1530,40 @@ class WingsActor extends Actor {
   #buildComboBannerHtml(comboResult) {
     if (!comboResult.hitConfirmed) return "";
     const parts = [
-      `<p style="color:#1b5e20;font-weight:bold;margin:4px 0;">HIT-CONFIRM EN COMBO (Golpe #${comboResult.newComboHits}) — Conecta automáticamente sin tirada de ataque.</p>`,
-      `<p style="color:#7b2415;font-size:13px;margin:2px 0;"><strong>Mitigación extra acumulada del rival:</strong> +${comboResult.extraMitigation} MT (máx. +${WINGS_CONFIG.combatRules.comboMitigationMax}).</p>`
+      `<p style="color:#15803d;font-weight:bold;margin:4px 0;">HIT-CONFIRM EN COMBO (Golpe #${comboResult.newComboHits}) — Conecta automáticamente sin tirada de ataque.</p>`,
+      `<p style="color:#7c2d12;font-size:13px;margin:2px 0;"><strong>Mitigación extra acumulada del rival:</strong> +${comboResult.extraMitigation} MT (máx. +${WINGS_CONFIG.combatRules.comboMitigationMax}).</p>`
     ];
     if (comboResult.isFinisherTriggered) {
-      parts.push(`<p style="color:#d9534f;font-weight:bold;margin:4px 0;">[REMATE EN COMBO] +${WINGS_CONFIG.combatRules.finisherBonusDamage} Daño incluido</p>`);
+      parts.push(`<p style="color:#b91c1c;font-weight:bold;margin:4px 0;">[REMATE EN COMBO] +${WINGS_CONFIG.combatRules.finisherBonusDamage} Daño incluido</p>`);
     }
     if (comboResult.confidenceGain > 0) {
-      const extraTxt = comboResult.grapplerBonusGain > 0
-        ? ` (+${comboResult.grapplerBonusGain} extra por Grappler con Lanzamiento)`
-        : "";
-      parts.push(`<p style="color:#8e44ad;font-weight:bold;margin:4px 0;">+${comboResult.confidenceGain + comboResult.grapplerBonusGain} Confianza por combo de ${comboResult.newComboHits} golpes${extraTxt} (Total: ${comboResult.nextConfidence}/10)</p>`);
+      parts.push(`<p style="color:#7e22ce;font-weight:bold;margin:4px 0;">+${comboResult.confidenceGain} Confianza por combo de ${comboResult.newComboHits} golpes (Total: ${comboResult.nextConfidence}/10)</p>`);
     }
     if (comboResult.cancelConsumed) {
-      parts.push(`<p style="color:#b08d3c;font-weight:bold;margin:4px 0;">Cancel aplicado: el combo sigue activo.</p>`);
+      parts.push(`<p style="color:#b45309;font-weight:bold;margin:4px 0;">Cancel aplicado: el combo sigue activo.</p>`);
     }
     return parts.join("");
   }
 
-  #buildAttackPassiveNotes(archetypeKey, attrs, comboResult) {
+  #buildAttackPassiveNotes(archetypeKey, attrs, comboResult, isThrow = false) {
     const notes = [];
     if (archetypeKey === "heavyHitter" && !comboResult.hitConfirmed) {
       notes.push(`<em>Heavy Hitter:</em> Si fallas por 3 o menos, infliges <strong>${attrs.might.value}</strong> de daño inevitable (ignora MT).`);
     }
-    if (archetypeKey === "footsies") {
-      notes.push(`<em>Footsies/Poke:</em> +1 casilla extra de rango.`);
+    if (archetypeKey === "footsies" && !isThrow) {
+      notes.push(`<em>Footsies/Poke:</em> +1 casilla extra de rango en golpes universales.`);
     }
     if (archetypeKey === "rushdown" && comboResult.comboEnded) {
-      notes.push(`<em>Rushdown:</em> Al completar combo, +2 al próximo ataque contra este oponente y puedes moverte 1 casilla.`);
+      notes.push(`<em>Rushdown:</em> Al completar combo, +2 al próximo ataque contra este mismo oponente.`);
     }
     if (!notes.length) return "";
-    return `<p style="font-size:12px;color:#58180d;margin:4px 0;">${notes.join("<br/>")}</p>`;
+    return `<p style="font-size:12px;color:#475569;margin:4px 0;">${notes.join("<br/>")}</p>`;
   }
 
   #renderTagsHtml(tags) {
     return tags
       .filter(Boolean)
-      .map((t) => `<span style="background:#333;color:#fff;padding:1px 5px;border-radius:3px;font-size:11px;margin-right:3px;">${t}</span>`)
+      .map((t) => `<span style="background:#334155;color:#fff;padding:1px 6px;border-radius:2px;font-size:11px;margin-right:3px;">${t}</span>`)
       .join("");
   }
 
@@ -1188,11 +1580,12 @@ class WingsActor extends Actor {
     hitCount = 1,
     isAutoHit = false,
     isRompeguardias = false,
+    isCommandGrab = false,
     coverImg = "",
     isIniciador = false,
     isCombo = false,
     isRemate = false,
-    isGrapplerThrow = false,
+    isThrow = false,
     effectHtml = ""
   }) {
     const sys = this.system;
@@ -1206,7 +1599,6 @@ class WingsActor extends Actor {
       isFinisherTriggered: false,
       cancelConsumed: false,
       confidenceGain: 0,
-      grapplerBonusGain: 0,
       nextConfidence: sys.resources.confidence.value,
       comboEnded: false
     };
@@ -1216,17 +1608,16 @@ class WingsActor extends Actor {
         paCost,
         isIniciador,
         isCombo,
-        isRemate,
-        isGrapplerThrow
+        isRemate
       });
     } else {
       await this.update({ "system.resources.pa.value": sys.resources.pa.value - paCost });
     }
 
-    const passiveHtml = this.#buildAttackPassiveNotes(sys.archetype, attrs, comboResult);
+    const passiveHtml = this.#buildAttackPassiveNotes(sys.archetype, attrs, comboResult, isThrow);
     const comboBannerHtml = this.#buildComboBannerHtml(comboResult);
     const coverHtml = coverImg && !coverImg.endsWith("item-bag.svg")
-      ? `<div style="margin:0 0 6px;"><img src="${coverImg}" alt="${title}" style="width:100%;max-height:110px;object-fit:cover;border-radius:3px;border:1px solid #334155;"/></div>`
+      ? `<div style="margin:0 0 6px;"><img src="${coverImg}" alt="${title}" style="width:100%;max-height:110px;object-fit:cover;border-radius:3px;border:1px solid #cbd5e1;"/></div>`
       : "";
     const targets = (!wasInCombo && !isAutoHit && game.user.targets?.size) ? [...game.user.targets] : [];
     const messages = [];
@@ -1252,11 +1643,12 @@ class WingsActor extends Actor {
           isIniciador,
           wasInCombo: true,
           isRompeguardias,
+          isCommandGrab,
           isFinisherTriggered: comboResult.isFinisherTriggered && i === hitCount - 1,
           effectHtml
         };
         const buttonsHtml = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
-          <button type="button" data-wings-chat-action="rollDamage" style="flex:1;padding:5px 8px;background:#111722;color:#00e5ff;border:1px solid #00e5ff;border-radius:3px;font-weight:bold;cursor:pointer;">
+          <button type="button" data-wings-chat-action="rollDamage" style="flex:1;padding:5px 8px;background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:3px;font-weight:bold;cursor:pointer;">
             Tirar Daño (${dmgFormula})
           </button>
         </div>`;
@@ -1287,14 +1679,15 @@ class WingsActor extends Actor {
           isIniciador,
           wasInCombo: false,
           isRompeguardias,
+          isCommandGrab,
           isFinisherTriggered: false,
           effectHtml
         };
         const grazeBtnHtml = sys.archetype === "heavyHitter"
-          ? `<button type="button" data-wings-chat-action="applyGrazeDamage" style="padding:5px 8px;background:#3a2c22;color:#ffd166;border:1px solid #ffb703;border-radius:3px;font-weight:bold;cursor:pointer;">Fallo &le;3 (${attrs.might.value} sin MT)</button>`
+          ? `<button type="button" data-wings-chat-action="applyGrazeDamage" style="padding:5px 8px;background:#78350f;color:#fef3c7;border:1px solid #d97706;border-radius:3px;font-weight:bold;cursor:pointer;">Fallo &le;3 (${attrs.might.value} sin MT)</button>`
           : "";
         const buttonsHtml = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
-          <button type="button" data-wings-chat-action="rollDamage" style="flex:1;padding:5px 8px;background:#111722;color:#00e5ff;border:1px solid #00e5ff;border-radius:3px;font-weight:bold;cursor:pointer;">
+          <button type="button" data-wings-chat-action="rollDamage" style="flex:1;padding:5px 8px;background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:3px;font-weight:bold;cursor:pointer;">
             Tirar Daño (${dmgFormula})
           </button>
           ${grazeBtnHtml}
@@ -1307,7 +1700,7 @@ class WingsActor extends Actor {
             ${hitCoverHtml}
             <h3 style="margin:0;">${hitTitle}${i === 0 ? ` (${paCost} PA)` : ""}</h3>
             <div style="margin:4px 0;">${tagsHtml}</div>
-            <p style="color:#2e7d32;font-weight:bold;margin:4px 0;">Destino Seguro: impacta automáticamente si se cumplen las condiciones.</p>
+            <p style="color:#15803d;font-weight:bold;margin:4px 0;">Destino Seguro: impacta automáticamente si se cumplen las condiciones.</p>
             ${passiveHtml}
             ${effectHtml}
             ${buttonsHtml}
@@ -1321,37 +1714,42 @@ class WingsActor extends Actor {
       if (i === 0) await this.#recordLastRoll(atkDisplayFormula, title);
 
       const guardResults = [];
-      for (const token of targets) {
-        const targetActor = token.actor;
-        if (!targetActor) continue;
-        const targetTech = targetActor.system.attributes?.technique?.value ?? 0;
-        const guardFormula = `2d6 ${formatSignedTerm(targetTech)}`;
-        const guardRoll = await new Roll(guardFormula).evaluate();
-        const hits = atkRoll.total > guardRoll.total;
-        const heavyHitterGraze = !hits && sys.archetype === "heavyHitter" && (guardRoll.total - atkRoll.total) <= 3;
-        guardResults.push({
-          targetUuid: targetActor.uuid,
-          targetName: targetActor.name,
-          guardTotal: guardRoll.total,
-          guardFormula,
-          guardDice: guardRoll.dice[0]?.results?.map((r) => r.result) || [],
-          hits,
-          heavyHitterGraze
-        });
-      }
-
       let guardSummaryHtml = "";
-      if (guardResults.length > 0) {
-        const rows = guardResults.map((g) => {
-          const diceTxt = g.guardDice.length ? `[${g.guardDice.join(", ")}]` : "";
-          const statusHtml = g.hits
-            ? `<strong style="color:#16a34a;">CONECTA</strong>`
-            : `<strong style="color:#dc2626;">BLOQUEADO POR GUARDIA</strong>${g.heavyHitterGraze ? ` <em>(Fallo &le;3: Heavy Hitter)</em>` : ""}`;
-          return `<li><strong>${g.targetName}:</strong> Guardia automática <strong>${g.guardTotal}</strong> <code>(${g.guardFormula} ${diceTxt})</code> — ${statusHtml}</li>`;
-        });
-        guardSummaryHtml = `<ul style="font-size:12.5px;margin:4px 0 4px 16px;padding:0;">${rows.join("")}</ul>`;
+
+      if (isCommandGrab) {
+        guardSummaryHtml = `<p style="font-size:12px;color:#6d28d9;font-weight:bold;margin:4px 0;">Agarre (Command Grab): Tirada enfrentada (Poder atacante vs Agilidad o Poder defensor). No puede ser detenido con Parada.</p>`;
       } else {
-        guardSummaryHtml = `<p style="font-size:12px;color:#64748b;margin:4px 0;"><em>Sin objetivo marcado (Target): Guardia automática no evaluada.</em></p>`;
+        for (const token of targets) {
+          const targetActor = token.actor;
+          if (!targetActor) continue;
+          const targetTech = targetActor.system.attributes?.technique?.value ?? 0;
+          const guardFormula = `2d6 ${formatSignedTerm(targetTech)}`;
+          const guardRoll = await new Roll(guardFormula).evaluate();
+          const hits = atkRoll.total > guardRoll.total;
+          const heavyHitterGraze = !hits && sys.archetype === "heavyHitter" && (guardRoll.total - atkRoll.total) <= 3;
+          guardResults.push({
+            targetUuid: targetActor.uuid,
+            targetName: targetActor.name,
+            guardTotal: guardRoll.total,
+            guardFormula,
+            guardDice: guardRoll.dice[0]?.results?.map((r) => r.result) || [],
+            hits,
+            heavyHitterGraze
+          });
+        }
+
+        if (guardResults.length > 0) {
+          const rows = guardResults.map((g) => {
+            const diceTxt = g.guardDice.length ? `[${g.guardDice.join(", ")}]` : "";
+            const statusHtml = g.hits
+              ? `<strong style="color:#15803d;">CONECTA</strong>`
+              : `<strong style="color:#b91c1c;">BLOQUEADO POR GUARDIA</strong>${g.heavyHitterGraze ? ` <em>(Fallo &le;3: Heavy Hitter)</em>` : ""}`;
+            return `<li><strong>${g.targetName}:</strong> Guardia automática <strong>${g.guardTotal}</strong> <code>(${g.guardFormula} ${diceTxt})</code> — ${statusHtml}</li>`;
+          });
+          guardSummaryHtml = `<ul style="font-size:12.5px;margin:4px 0 4px 16px;padding:0;">${rows.join("")}</ul>`;
+        } else {
+          guardSummaryHtml = `<p style="font-size:12px;color:#64748b;margin:4px 0;"><em>Sin objetivo marcado (Target): Guardia automática no evaluada.</em></p>`;
+        }
       }
 
       const attackPayload = {
@@ -1362,22 +1760,26 @@ class WingsActor extends Actor {
         isIniciador,
         wasInCombo: false,
         isRompeguardias,
+        isCommandGrab,
         atkTotal: atkRoll.total,
         guardResults,
         isFinisherTriggered: false,
         effectHtml
       };
 
-      const parryBtnHtml = !isRompeguardias
-        ? `<button type="button" data-wings-chat-action="manualParry" style="padding:5px 8px;background:#eab308;color:#090c12;border:1px solid #fef08a;border-radius:3px;font-weight:bold;cursor:pointer;">Parry (+1d4 | 1 PA)</button>`
-        : `<span style="font-size:11.5px;color:#b45309;font-weight:bold;align-self:center;">Rompeguardias: sin Parry</span>`;
+      let parryBtnHtml = "";
+      if (isRompeguardias) {
+        parryBtnHtml = `<span style="font-size:11.5px;color:#b45309;font-weight:bold;align-self:center;">Rompeguardias: sin Parada</span>`;
+      } else if (!isCommandGrab) {
+        parryBtnHtml = `<button type="button" data-wings-chat-action="manualParry" style="padding:5px 8px;background:#eab308;color:#090c12;border:1px solid #ca8a04;border-radius:3px;font-weight:bold;cursor:pointer;">Parada (+1d4 | 1 PA)</button>`;
+      }
 
       const grazeBtnHtml = sys.archetype === "heavyHitter"
-        ? `<button type="button" data-wings-chat-action="applyGrazeDamage" style="padding:5px 8px;background:#3a2c22;color:#ffd166;border:1px solid #ffb703;border-radius:3px;font-weight:bold;cursor:pointer;">Fallo &le;3 (${attrs.might.value} sin MT)</button>`
+        ? `<button type="button" data-wings-chat-action="applyGrazeDamage" style="padding:5px 8px;background:#78350f;color:#fef3c7;border:1px solid #d97706;border-radius:3px;font-weight:bold;cursor:pointer;">Fallo &le;3 (${attrs.might.value} sin MT)</button>`
         : "";
 
       const buttonsHtml = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
-        <button type="button" data-wings-chat-action="rollDamage" style="flex:1;padding:5px 8px;background:#111722;color:#00e5ff;border:1px solid #00e5ff;border-radius:3px;font-weight:bold;cursor:pointer;">
+        <button type="button" data-wings-chat-action="rollDamage" style="flex:1;padding:5px 8px;background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:3px;font-weight:bold;cursor:pointer;">
           Tirar Daño (${dmgFormula})
         </button>
         ${parryBtnHtml}
@@ -1414,14 +1816,14 @@ class WingsActor extends Actor {
 
 /**
  * ============================================================================
- * 4. HOJA DE PERSONAJE V2 (FOUNDRY V14)
+ * 4. HOJA DE PERSONAJE V2 (FOUNDRY V14 — DISEÑO FUNCIONAL MULTI-PESTAÑA)
  * ============================================================================
  */
 class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static DEFAULT_OPTIONS = {
     classes: ["wings", "sheet", "actor"],
     tag: "form",
-    position: { width: 820, height: 760 },
+    position: { width: 880, height: 740 },
     form: {
       submitOnChange: true,
       closeOnSubmit: false
@@ -1441,24 +1843,36 @@ class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       useSpecial: WingsActorSheet.#onUseSpecial,
       editItem: WingsActorSheet.#onEditItem,
       editSpecialImage: WingsActorSheet.#onEditSpecialImage,
-      deleteItem: WingsActorSheet.#onDeleteItem
+      deleteItem: WingsActorSheet.#onDeleteItem,
+      addGimmick: WingsActorSheet.#onAddGimmick,
+      removeGimmick: WingsActorSheet.#onRemoveGimmick,
+      addPerk: WingsActorSheet.#onAddPerk,
+      removePerk: WingsActorSheet.#onRemovePerk,
+      claimWing: WingsActorSheet.#onClaimWing,
+      addRupture: WingsActorSheet.#onAddRupture,
+      useRupture: WingsActorSheet.#onUseRupture,
+      deleteRupture: WingsActorSheet.#onDeleteRupture
     }
   };
 
   static TABS = {
     primary: {
       tabs: [
-        { id: "overview", label: "Overview" },
-        { id: "combat", label: "Combate" }
+        { id: "character", label: "Personaje" },
+        { id: "actions", label: "Acciones" },
+        { id: "specials", label: "Especiales" },
+        { id: "skills", label: "Habilidades" },
+        { id: "perks", label: "Perks" },
+        { id: "biography", label: "Biografía" }
       ],
-      initial: "overview"
+      initial: "character"
     }
   };
 
   static PARTS = {
     sheet: {
       template: "systems/wings-of-relience/templates/actor-sheet.hbs",
-      scrollable: [".wor"]
+      scrollable: [".wor-content"]
     }
   };
 
@@ -1474,6 +1888,18 @@ class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     context.isAtkTechnique = sys.combat.attackStat === "technique";
     context.isAtkMight = sys.combat.attackStat === "might";
     context.isAtkAgility = sys.combat.attackStat === "agility";
+
+    context.attributeList = Object.entries(WINGS_CONFIG.attributes).map(([key, meta]) => {
+      const val = attrs[key]?.value ?? 0;
+      return {
+        key,
+        label: meta.label,
+        short: meta.short,
+        description: meta.description,
+        value: val,
+        formatted: val >= 0 ? `+${val}` : `${val}`
+      };
+    });
 
     const selectedArch = sys.archetype || "";
     context.archetypeOptions = [
@@ -1498,19 +1924,17 @@ class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         }
       : null;
 
+    const hasPunosVeloces = (sys.perks || []).includes("punosVeloces");
     context.universalActions = Object.entries(WINGS_CONFIG.universalActions).map(([key, action]) => {
       const hasComboDiscount = sys.combat.inCombo && action.tags.includes("Combo");
       const effectiveCost = hasComboDiscount
         ? Math.max(WINGS_CONFIG.combatRules.minPACost, action.paCost - WINGS_CONFIG.combatRules.comboPACostReduction)
         : action.paCost;
       const archDie = action.archetypeDieKey ? getArchetypeAttackDie(selectedArch, action.archetypeDieKey) : null;
+      const extraPunos = key === "ligero" && hasPunosVeloces ? 2 : 0;
       const dmgPreview = action.isAttack
-        ? `${archDie ? `${archDie} + ` : ""}${action.dmgFlat(attrs)}${sys.combat.inCombo && action.tags.includes("Remate") ? ` + ${WINGS_CONFIG.combatRules.finisherBonusDamage}` : ""}`
+        ? `${archDie ? `${archDie} + ` : ""}${action.dmgFlat(attrs) + extraPunos}${sys.combat.inCombo && action.tags.includes("Remate") ? ` + ${WINGS_CONFIG.combatRules.finisherBonusDamage}` : ""}`
         : null;
-
-      const variant = action.tags.includes("Remate")
-        ? "finisher"
-        : (action.tags.includes("Combo") ? "combo" : (action.isAttack ? "attack" : "utility"));
 
       return {
         key,
@@ -1518,7 +1942,7 @@ class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         paCost: effectiveCost,
         baseCost: action.paCost,
         discounted: effectiveCost < action.paCost,
-        variant,
+        isAttack: action.isAttack,
         tags: action.tags,
         dmgPreview,
         effectText: typeof action.effectText === "function" ? action.effectText(attrs) : action.effectText
@@ -1526,8 +1950,6 @@ class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     });
 
     context.hpPercent = Math.max(0, Math.min(100, Math.round((sys.resources.hp.value / Math.max(1, sys.resources.hp.max)) * 100)));
-    context.paPercent = Math.max(0, Math.min(100, Math.round((sys.resources.pa.value / Math.max(1, sys.resources.pa.max)) * 100)));
-    context.confidencePercent = Math.max(0, Math.min(100, Math.round((sys.resources.confidence.value / Math.max(1, sys.resources.confidence.max)) * 100)));
     context.paSegments = Array.from({ length: Math.max(1, sys.resources.pa.max) }, (_, i) => ({
       active: i < sys.resources.pa.value
     }));
@@ -1536,12 +1958,14 @@ class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }));
 
     context.skillsList = Object.entries(WINGS_CONFIG.skills).map(([key, skill]) => {
-      const mod = attrs[skill.attr]?.value ?? 0;
+      const proficient = Boolean(sys.skillProficiencies?.[key]);
+      const attrVal = attrs[skill.attr]?.value ?? 0;
       return {
         key,
         name: skill.name,
+        proficient,
         attrShort: WINGS_CONFIG.attributes[skill.attr]?.short || skill.attr,
-        modDisplay: mod >= 0 ? `+${mod}` : `${mod}`,
+        rollPreview: proficient ? `2d6 ${formatSignedTerm(attrVal)}` : "2d6",
         description: skill.description
       };
     });
@@ -1549,39 +1973,105 @@ class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     context.specialMoves = this.document.items
       .filter((i) => i.type === "specialMove")
       .map((item) => {
-        const isZoonerCombo = selectedArch === "zooner" && item.system.isProjectile;
-        const isComboMove = item.system.properties?.includes("combeable") || isZoonerCombo;
-        const effectiveCost = sys.combat.inCombo && isComboMove
-          ? Math.max(WINGS_CONFIG.combatRules.minPACost, item.system.paCost - WINGS_CONFIG.combatRules.comboPACostReduction)
-          : item.system.paCost;
+        const cat = item.system.effectiveCategory || item.system.category || "contacto";
+        const isZoonerCombo = selectedArch === "zooner" && cat === "proyectil";
+        const props = (item.system.properties || []).map(normalizePropertyKey);
+        const isComboMove = props.includes("encadenable") || isZoonerCombo;
+        const baseCost = item.system.moveType === "libre" ? 0 : item.system.paCost;
+        const effectiveCost = baseCost === 0
+          ? 0
+          : (sys.combat.inCombo && isComboMove
+            ? Math.max(WINGS_CONFIG.combatRules.minPACost, baseCost - WINGS_CONFIG.combatRules.comboPACostReduction)
+            : baseCost);
         return {
           id: item.id,
           name: item.name,
           img: item.img,
+          categoryLabel: WINGS_CONFIG.specialMoveCategories[cat]?.label || cat,
           system: item.system,
           effectiveCost,
-          discounted: effectiveCost < item.system.paCost
+          discounted: effectiveCost < baseCost
         };
       });
 
+    context.ownedPerks = (sys.perks || []).map((key, index) => {
+      const meta = lookupPerkMetadata(key);
+      return {
+        index,
+        key,
+        label: meta?.label || key,
+        source: meta?.source || "General",
+        tierLabel: meta?.tier ? `Tier ${meta.tier}` : "General",
+        description: meta?.description || ""
+      };
+    });
+
+    context.generalPerkOptions = Object.entries(WINGS_CONFIG.perks.general).map(([key, meta]) => ({
+      key,
+      label: meta.label
+    }));
+
+    const archPerksMap = WINGS_CONFIG.perks.archetype[selectedArch] || {};
+    context.archetypePerkTiers = [1, 2, 3].map((tier) => ({
+      tier,
+      label: `Tier ${tier}`,
+      options: Object.entries(archPerksMap)
+        .filter(([, meta]) => meta.tier === tier)
+        .map(([key, meta]) => ({ key, label: meta.label }))
+    })).filter((g) => g.options.length > 0);
+
+    context.hasArchetypePerks = context.archetypePerkTiers.length > 0;
+    context.canClaimWing = sys.progression.progress >= WINGS_CONFIG.combatRules.progressPerWing;
+    context.burlaGain = (sys.perks || []).includes("elHeroeDeLosNinos")
+      ? WINGS_CONFIG.combatRules.burlaHeroeConfidenceGain
+      : WINGS_CONFIG.combatRules.burlaConfidenceGain;
     context.combatRules = WINGS_CONFIG.combatRules;
     return context;
   }
 
   _prepareSubmitData(event, form, formData, updateData = {}) {
     const data = super._prepareSubmitData(event, form, formData, updateData);
+
     if (data.system?.combat && "inCombo" in data.system.combat && !data.system.combat.inCombo) {
       data.system.combat.comboHits = 0;
       data.system.combat.cancelNextFinisher = false;
     }
+
     if (data.system?.archetype !== undefined && data.system.archetype !== this.document.system.archetype) {
       const curPA = this.document.system.resources.pa;
       if (curPA.value === curPA.max) {
+        const hasEspiritu = (this.document.system.perks || []).includes("espirituDeLucha");
         data.system.resources = data.system.resources || {};
         data.system.resources.pa = data.system.resources.pa || {};
-        data.system.resources.pa.value = WINGS_CONFIG.derivedStats.calcMaxPA(data.system.archetype);
+        data.system.resources.pa.value = WINGS_CONFIG.derivedStats.calcMaxPA(data.system.archetype, hasEspiritu);
       }
     }
+
+    // Convertir objetos indexados (0, 1, 2) a arrays limpios para ArrayField
+    if (data.system?.gimmicks && !Array.isArray(data.system.gimmicks)) {
+      data.system.gimmicks = Object.keys(data.system.gimmicks)
+        .sort((a, b) => Number(a) - Number(b))
+        .map((k) => data.system.gimmicks[k]);
+    }
+    if (data.system?.ruptureMoves && !Array.isArray(data.system.ruptureMoves)) {
+      data.system.ruptureMoves = Object.keys(data.system.ruptureMoves)
+        .sort((a, b) => Number(a) - Number(b))
+        .map((k) => data.system.ruptureMoves[k]);
+    }
+
+    // Auto-rollover de Progreso (100 -> +1 Ala)
+    if (data.system?.progression && typeof data.system.progression.progress === "number") {
+      const step = WINGS_CONFIG.combatRules.progressPerWing;
+      if (data.system.progression.progress >= step) {
+        const gained = Math.floor(data.system.progression.progress / step);
+        const curWings = typeof data.system.progression.wings === "number"
+          ? data.system.progression.wings
+          : this.document.system.progression.wings;
+        data.system.progression.wings = curWings + gained;
+        data.system.progression.progress = data.system.progression.progress % step;
+      }
+    }
+
     return data;
   }
 
@@ -1627,7 +2117,8 @@ class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       "system.combat.inCombo": false,
       "system.combat.comboHits": 0,
       "system.combat.cancelNextFinisher": false,
-      "system.combat.sprintBonus": 0
+      "system.combat.sprintBonus": 0,
+      "system.combat.parriesThisRound": 0
     });
   }
 
@@ -1637,6 +2128,7 @@ class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       type: "specialMove",
       system: {
         moveType: "inmediato",
+        category: "contacto",
         trigger: "",
         isProjectile: false,
         properties: [],
@@ -1674,6 +2166,98 @@ class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const item = this.document.items.get(target.dataset.itemId);
     if (item) await item.delete();
   }
+
+  static async #onAddGimmick() {
+    const current = [...(this.document.system.gimmicks || [])];
+    current.push({ name: "Nuevo Gimmick", description: "" });
+    await this.document.update({ "system.gimmicks": current });
+  }
+
+  static async #onRemoveGimmick(event, target) {
+    const idx = Number(target.dataset.index);
+    const current = [...(this.document.system.gimmicks || [])];
+    if (Number.isNaN(idx) || idx < 0 || idx >= current.length) return;
+    current.splice(idx, 1);
+    await this.document.update({ "system.gimmicks": current });
+  }
+
+  static async #onAddPerk(event, target) {
+    const sourceType = target.dataset.perkSource;
+    const spendWing = target.dataset.spendWing === "true";
+    const selectName = sourceType === "archetype" ? "perkPickerArchetype" : "perkPickerGeneral";
+    const selectEl = this.element?.querySelector(`select[name="${selectName}"]`);
+    const perkKey = selectEl?.value;
+    if (!perkKey) return ui.notifications.warn("Selecciona un perk primero.");
+
+    const meta = lookupPerkMetadata(perkKey);
+    if (!meta) return;
+
+    const currentPerks = [...(this.document.system.perks || [])];
+    const existingCount = countPerk(currentPerks, perkKey);
+    if (!meta.repeatable && existingCount > 0) {
+      return ui.notifications.warn(`Ya posees el perk '${meta.label}'.`);
+    }
+    if (meta.maxStacks && existingCount >= meta.maxStacks) {
+      return ui.notifications.warn(`'${meta.label}' ya alcanzó su máximo de ${meta.maxStacks} veces.`);
+    }
+
+    const updateData = { "system.perks": [...currentPerks, perkKey] };
+    if (spendWing) {
+      const curWings = this.document.system.progression.wings || 0;
+      if (curWings < 1) {
+        return ui.notifications.warn("No tienes Alas disponibles para canjear este perk.");
+      }
+      updateData["system.progression.wings"] = curWings - 1;
+    }
+
+    await this.document.update(updateData);
+  }
+
+  static async #onRemovePerk(event, target) {
+    const idx = Number(target.dataset.index);
+    const current = [...(this.document.system.perks || [])];
+    if (Number.isNaN(idx) || idx < 0 || idx >= current.length) return;
+    current.splice(idx, 1);
+    await this.document.update({ "system.perks": current });
+  }
+
+  static async #onClaimWing() {
+    const prog = this.document.system.progression;
+    const step = WINGS_CONFIG.combatRules.progressPerWing;
+    if (prog.progress < step) {
+      return ui.notifications.warn(`Necesitas al menos ${step} de Progreso para ganar un Ala.`);
+    }
+    const gained = Math.floor(prog.progress / step);
+    await this.document.update({
+      "system.progression.progress": prog.progress % step,
+      "system.progression.wings": prog.wings + gained
+    });
+  }
+
+  static async #onAddRupture() {
+    const current = [...(this.document.system.ruptureMoves || [])];
+    current.push({
+      name: "Nuevo Movimiento de Ruptura",
+      confidenceCost: 3,
+      trigger: "",
+      description: ""
+    });
+    await this.document.update({ "system.ruptureMoves": current });
+  }
+
+  static async #onUseRupture(event, target) {
+    const idx = Number(target.dataset.index);
+    if (Number.isNaN(idx)) return;
+    await this.document.useRuptureMove(idx);
+  }
+
+  static async #onDeleteRupture(event, target) {
+    const idx = Number(target.dataset.index);
+    const current = [...(this.document.system.ruptureMoves || [])];
+    if (Number.isNaN(idx) || idx < 0 || idx >= current.length) return;
+    current.splice(idx, 1);
+    await this.document.update({ "system.ruptureMoves": current });
+  }
 }
 
 /**
@@ -1685,7 +2269,7 @@ class WingsSpecialMoveSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   static DEFAULT_OPTIONS = {
     classes: ["wings", "sheet", "item", "special-move"],
     tag: "form",
-    position: { width: 640, height: 680 },
+    position: { width: 680, height: 720 },
     form: {
       submitOnChange: true,
       closeOnSubmit: false
@@ -1695,22 +2279,23 @@ class WingsSpecialMoveSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   static PARTS = {
     sheet: {
       template: "systems/wings-of-relience/templates/special-move-sheet.hbs",
-      scrollable: [".wor"]
+      scrollable: [".wor-item-body"]
     }
   };
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const sys = this.document.system;
-    const props = sys.properties || [];
+    const props = (sys.properties || []).map(normalizePropertyKey);
     const maxSlots = sys.moveType === "libre"
       ? WINGS_CONFIG.specialMoveBalanceRules.maxPropsLibre
       : WINGS_CONFIG.specialMoveBalanceRules.maxPropsDefault;
+    const activeCat = sys.effectiveCategory || sys.category || "contacto";
 
     context.item = this.document;
     context.system = sys;
-    context.isReactive = sys.moveType === "reactivo";
     context.isLibre = sys.moveType === "libre";
+    context.isTriggerVisible = sys.moveType === "reactivo" || sys.moveType === "libre" || activeCat === "contraataque";
     context.hasMultiHit = (sys.hitCount || 1) > 1;
     context.maxSlots = maxSlots;
 
@@ -1719,6 +2304,13 @@ class WingsSpecialMoveSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       label: meta.label,
       selected: sys.moveType === key
     }));
+
+    context.categoryOptions = Object.entries(WINGS_CONFIG.specialMoveCategories).map(([key, meta]) => ({
+      value: key,
+      label: meta.label,
+      selected: activeCat === key
+    }));
+    context.activeCategoryDesc = WINGS_CONFIG.specialMoveCategories[activeCat]?.description || "";
 
     const categoryOrder = [...new Set(Object.values(WINGS_CONFIG.specialMoveProperties).map((p) => p.category))];
 
@@ -1777,7 +2369,8 @@ class WingsSpecialMoveSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     const cleanedProps = [];
     let warnedDuplicate = false;
 
-    for (const key of rawSlots) {
+    for (const rawKey of rawSlots) {
+      const key = normalizePropertyKey(rawKey);
       if (!key || !WINGS_CONFIG.specialMoveProperties[key]) continue;
       if (cleanedProps.length >= maxProps) break;
       counts[key] = (counts[key] || 0) + 1;
@@ -1794,13 +2387,16 @@ class WingsSpecialMoveSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 
     data.system = data.system || {};
     data.system.properties = cleanedProps;
+    if (data.system.category) {
+      data.system.isProjectile = data.system.category === "proyectil";
+    }
     return data;
   }
 }
 
 /**
  * ============================================================================
- * 6. HOOKS DE INICIO Y TURNOS DE COMBATE
+ * 6. HOOKS DE INICIO, RONDAS DE COMBATE Y CHAT INTERACTIVO
  * ============================================================================
  */
 Hooks.once("init", () => {
@@ -1831,19 +2427,32 @@ Hooks.once("init", () => {
 
 Hooks.on("updateCombat", async (combat, updateData) => {
   if (!game.user.isGM) return;
-  if (!("turn" in updateData) && !("round" in updateData)) return;
 
-  const combatant = combat.combatant;
-  if (!combatant?.actor) return;
+  // Al iniciar una nueva ronda, todos los combatientes recargan PA (Confianza persiste siempre).
+  if ("round" in updateData && combat.combatants) {
+    for (const c of combat.combatants) {
+      if (!c?.actor) continue;
+      await c.actor.update({
+        "system.resources.pa.value": c.actor.system.resources.pa.max,
+        "system.combat.inCombo": false,
+        "system.combat.comboHits": 0,
+        "system.combat.cancelNextFinisher": false,
+        "system.combat.sprintBonus": 0,
+        "system.combat.parriesThisRound": 0
+      });
+    }
+    return;
+  }
 
-  // Confianza NO se resetea entre turnos ni sesiones.
-  await combatant.actor.update({
-    "system.resources.pa.value": combatant.actor.system.resources.pa.max,
-    "system.combat.inCombo": false,
-    "system.combat.comboHits": 0,
-    "system.combat.cancelNextFinisher": false,
-    "system.combat.sprintBonus": 0
-  });
+  if ("turn" in updateData && combat.combatant?.actor) {
+    const actor = combat.combatant.actor;
+    await actor.update({
+      "system.combat.inCombo": false,
+      "system.combat.comboHits": 0,
+      "system.combat.cancelNextFinisher": false,
+      "system.combat.sprintBonus": 0
+    });
+  }
 });
 
 Hooks.on("renderChatMessageHTML", (message, html) => {
