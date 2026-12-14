@@ -205,20 +205,22 @@ export const WINGS_CONFIG = {
 
   perks: {
     general: {
-      defensaAbsolutaPerk: { label: "Defensa absoluta (Propiedad)", tier: 0, repeatable: false, description: "Desbloquea la propiedad Defensa absoluta para Movimientos Especiales." },
-      desplazamientoGlobalPerk: { label: "Desplazamiento Global (Propiedad)", tier: 0, repeatable: false, description: "Desbloquea la propiedad Desplazamiento (Global) para Movimientos Especiales." },
-      disruptorPerk: { label: "Disruptor (Propiedad)", tier: 0, repeatable: false, description: "Desbloquea la propiedad Disruptor para Movimientos Especiales." },
-      destinoSeguroPerk: { label: "Este ataque llegará a su destino (Propiedad)", tier: 0, repeatable: false, description: "Desbloquea la propiedad Este ataque llegará a su destino." },
-      multiplePerk: { label: "Múltiple (Propiedad)", tier: 0, repeatable: false, description: "Desbloquea la propiedad de ejecución Múltiple." },
-      rangoGlobalPerk: { label: "Rango Global (Propiedad)", tier: 0, repeatable: false, description: "Desbloquea la propiedad Rango (Global) para Movimientos Especiales." },
-      rompeguardiasPerk: { label: "Rompeguardias (Propiedad)", tier: 0, repeatable: false, description: "Desbloquea la propiedad Rompeguardias." },
-      sanadorPerk: { label: "Sanador (Propiedad)", tier: 0, repeatable: false, description: "Desbloquea la propiedad Sanador." },
-      triAtaquePerk: { label: "Tri-ataque (Propiedad)", tier: 0, repeatable: false, description: "Desbloquea la propiedad Tri-ataque." },
+      propiedad: { label: "Propiedad", tier: 0, repeatable: true, maxStacks: 20, description: "Desbloquea una propiedad especial a elegir para la creación de Movimientos Especiales." },
       mejoraAtributo: { label: "Mejora de atributo", tier: 0, repeatable: true, maxStacks: 20, description: "Aumenta en +1 el modificador de cualquier atributo a elección (repetible)." },
       polifacetico: { label: "Polifacético", tier: 0, repeatable: true, maxStacks: 22, description: "Ganas proficiencia en una habilidad adicional (repetible)." },
       aprendizaje: { label: "Aprendizaje", tier: 0, repeatable: true, maxStacks: 3, description: "+1 espacio máximo de Movimientos Especiales (hasta 3 veces)." },
-      audaz: { label: "Audaz", tier: 0, repeatable: true, maxStacks: 3, description: "+1 espacio máximo de Movimientos de Ruptura (hasta 3 veces)." },
-      propiedad: { label: "Propiedad", tier: 0, repeatable: true, maxStacks: 20, description: "Adquieres una nueva propiedad para la creación de Movimientos Especiales." }
+      audaz: { label: "Audaz", tier: 0, repeatable: true, maxStacks: 3, description: "+1 espacio máximo de Movimientos de Ruptura (hasta 3 veces)." }
+    },
+    propertyUnlocks: {
+      defensaAbsolutaPerk: { label: "Propiedad: Defensa absoluta", tier: 0, repeatable: false, propertyKey: "defensaAbsoluta", description: "Desbloquea la propiedad Defensa absoluta para Movimientos Especiales." },
+      desplazamientoGlobalPerk: { label: "Propiedad: Desplazamiento (Global)", tier: 0, repeatable: false, propertyKey: "desplazamientoGlobal", description: "Desbloquea la propiedad Desplazamiento (Global) para Movimientos Especiales." },
+      disruptorPerk: { label: "Propiedad: Disruptor", tier: 0, repeatable: false, propertyKey: "disruptor", description: "Desbloquea la propiedad Disruptor para Movimientos Especiales." },
+      destinoSeguroPerk: { label: "Propiedad: Este ataque llegará a su destino", tier: 0, repeatable: false, propertyKey: "destinoSeguro", description: "Desbloquea la propiedad Este ataque llegará a su destino." },
+      multiplePerk: { label: "Propiedad: Múltiple", tier: 0, repeatable: false, propertyKey: "multiple", description: "Desbloquea la propiedad de ejecución Múltiple." },
+      rangoGlobalPerk: { label: "Propiedad: Rango (Global)", tier: 0, repeatable: false, propertyKey: "rangoGlobal", description: "Desbloquea la propiedad Rango (Global) para Movimientos Especiales." },
+      rompeguardiasPerk: { label: "Propiedad: Rompeguardias", tier: 0, repeatable: false, propertyKey: "rompeguardias", description: "Desbloquea la propiedad Rompeguardias." },
+      sanadorPerk: { label: "Propiedad: Sanador", tier: 0, repeatable: false, propertyKey: "sanador", description: "Desbloquea la propiedad Sanador." },
+      triAtaquePerk: { label: "Propiedad: Tri-ataque", tier: 0, repeatable: false, propertyKey: "triAtaque", description: "Desbloquea la propiedad Tri-ataque." }
     },
     archetype: {
       shoto: {

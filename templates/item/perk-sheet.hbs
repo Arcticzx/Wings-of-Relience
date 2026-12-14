@@ -8,7 +8,7 @@
         <input class="wor-name" name="name" type="text" value="{{item.name}}" placeholder="Nombre del Perk"/>
         <div class="wor-tags">
           <span class="wor-tag">{{system.sourceLabel}}</span>
-          <span class="wor-tag">{{system.tierLabel}}</span>
+          {{#if showTierTag}}<span class="wor-tag">{{system.tierLabel}}</span>{{/if}}
           {{#if system.repeatable}}<span class="wor-tag">Repetible (máx. {{system.maxStacks}})</span>{{/if}}
           {{#if system.isAutomated}}<span class="wor-tag wor-tag--auto">Efecto automático</span>{{/if}}
         </div>

@@ -2,6 +2,12 @@
 
 Todos los cambios relevantes de **The Wings of Relience** se documentan en este archivo bajo el esquema pre-1.0 (`0.X.Y`).
 
+## [0.4.1] - 2026-12-14 (Manifiesto Foundry: 1.4.1)
+### Correcciones de Playtest
+- **Retratos, portadas e iconos editables (`editImage`)**: Añadida la acción `editImage` (`openSheetImagePicker`) en `WingsActorSheet`, `WingsSpecialMoveSheet` y `WingsPerkSheet` para abrir el FilePicker de Foundry V14 al hacer clic en retratos, portadas o iconos.
+- **Sincronización de Token <-> Hoja**: `WingsActor` sincroniza `prototypeToken.texture.src`, `prototypeToken.name` y los tokens vinculados en escena (`_preCreate`, `_preUpdate`, `_onUpdate`); además `syncCharacterTokens()` vincula personajes y tokens ya existentes (`actorLink: true`, barras HP/PA y retrato) al iniciar el mundo como DJ.
+- **Perk `Propiedad` unificado**: Consolidadas las 9 propiedades desbloqueables bajo el único perk `Propiedad`, que abre un diálogo selector (`promptPropertyPerkSelection`) para elegir cuál propiedad desbloquear; eliminadas las entradas redundantes del compendio y las etiquetas repetidas `[General] [General]`.
+
 ## [0.4.0] - 2026-12-14 (Manifiesto Foundry: 1.4.0)
 ### Reglas v0.4, Hoja Multi-Pestaña, Compendio de Perks y Arquitectura Modular
 - **Reglas del documento v0.4 y mecánicas jugables activas**: Combate por bandos sin iniciativa (`WingsCombat`, recarga de PA al inicio de ronda y anuncio en chat), 7 arquetipos revisados, proficiencias en las 22 habilidades (`2d6` vs `2d6 + atributo`), Progresión `0-100` y Alas, Gimmicks, Movimientos de Ruptura y 4 categorías de Movimientos Especiales (`Contacto`, `Agarre`, `Proyectil`, `Contraataque`) con tipo `Libre` a `0 PA` y subcategoría `Condicional` + validaciones de Tabla 2/3.

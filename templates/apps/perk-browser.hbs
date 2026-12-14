@@ -53,7 +53,7 @@
             </h3>
             <div class="wor-pb-tags">
               <span class="wor-pb-tag">{{sourceLabel}}</span>
-              <span class="wor-pb-tag">{{tierLabel}}</span>
+              {{#if showTierTag}}<span class="wor-pb-tag">{{tierLabel}}</span>{{/if}}
               {{#if isOwned}}<span class="wor-pb-tag wor-pb-tag--owned">Adquirido{{#if repeatable}} (×{{ownedCount}}){{/if}}</span>{{/if}}
             </div>
           </div>

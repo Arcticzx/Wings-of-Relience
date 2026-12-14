@@ -1,4 +1,4 @@
-import { AUTOMATED_PERK_EFFECTS, PERKS_PACK_ID } from "../compendium.mjs";
+import { AUTOMATED_PERK_EFFECTS, PERKS_PACK_ID, promptPropertyPerkSelection } from "../compendium.mjs";
 import { WINGS_CONFIG } from "../config.mjs";
 import {
   formatSignedTerm,
@@ -6,6 +6,7 @@ import {
   lookupPerkMetadata,
   normalizePropertyKey
 } from "../helpers.mjs";
+import { openSheetImagePicker } from "./image-picker.mjs";
 import { WingsPerkBrowser } from "./perk-browser.mjs";
 
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -36,6 +37,7 @@ export class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       resetPA: WingsActorSheet.#onResetPA,
       createSpecial: WingsActorSheet.#onCreateSpecial,
       useSpecial: WingsActorSheet.#onUseSpecial,
+      editImage: WingsActorSheet.#onEditImage,
       editItem: WingsActorSheet.#onEditItem,
       editSpecialImage: WingsActorSheet.#onEditSpecialImage,
       deleteItem: WingsActorSheet.#onDeleteItem,
@@ -197,12 +199,15 @@ export class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       .map((item) => {
         const pSys = item.system;
         const autoSummary = pSys.effectSummary || AUTOMATED_PERK_EFFECTS[pSys.perkKey]?.effectSummary || "";
+        const source = pSys.sourceLabel || (pSys.category === "archetype" ? (WINGS_CONFIG.archetypes[pSys.archetype]?.label || pSys.archetype) : "General");
+        const tierLabel = pSys.tierLabel || (pSys.tier ? `Tier ${pSys.tier}` : "General");
         return {
           itemId: item.id,
           img: item.img || "icons/svg/upgrade.svg",
           label: item.name,
-          source: pSys.sourceLabel || (pSys.category === "archetype" ? (WINGS_CONFIG.archetypes[pSys.archetype]?.label || pSys.archetype) : "General"),
-          tierLabel: pSys.tierLabel || (pSys.tier ? `Tier ${pSys.tier}` : "General"),
+          source,
+          tierLabel,
+          showTierTag: Boolean(tierLabel && tierLabel !== source),
           effectSummary: autoSummary,
           isAutomated: Boolean(pSys.isAutomated || AUTOMATED_PERK_EFFECTS[pSys.perkKey]),
           description: pSys.description || ""
@@ -212,12 +217,15 @@ export class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const legacyPerks = (sys.perks || []).map((key, index) => {
       const meta = lookupPerkMetadata(key);
       const autoSummary = AUTOMATED_PERK_EFFECTS[key]?.effectSummary || "";
+      const source = meta?.source || "General";
+      const tierLabel = meta?.tier ? `Tier ${meta.tier}` : "General";
       return {
         legacyIndex: index,
         img: "icons/svg/upgrade.svg",
         label: meta?.label || key,
-        source: meta?.source || "General",
-        tierLabel: meta?.tier ? `Tier ${meta.tier}` : "General",
+        source,
+        tierLabel,
+        showTierTag: Boolean(tierLabel && tierLabel !== source),
         effectSummary: autoSummary,
         isAutomated: Boolean(autoSummary),
         description: meta?.description || ""
@@ -388,12 +396,19 @@ export class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await this.document.update({ "system.gimmicks": current });
   }
 
+  static async #onEditImage(event, target) {
+    await openSheetImagePicker(this, target);
+  }
+
   async _onDropItem(event, data) {
     const item = typeof Item?.implementation?.fromDropData === "function"
       ? await Item.implementation.fromDropData(data)
       : (data?.uuid && typeof fromUuid === "function" ? await fromUuid(data.uuid) : null);
     if (item?.type === "perk") {
       if (item.parent?.uuid === this.document.uuid) return false;
+      if (item.system?.perkKey === "propiedad") {
+        return promptPropertyPerkSelection(this.document, { spendWing: false });
+      }
       return this.document.addPerkFromData(item, { spendWing: false });
     }
     return super._onDropItem?.(event, data);

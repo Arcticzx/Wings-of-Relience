@@ -1,4 +1,5 @@
 import { WINGS_CONFIG } from "../config.mjs";
+import { openSheetImagePicker } from "./image-picker.mjs";
 
 const { ItemSheetV2 } = foundry.applications.sheets;
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -14,6 +15,9 @@ export class WingsPerkSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     form: {
       submitOnChange: true,
       closeOnSubmit: false
+    },
+    actions: {
+      editImage: WingsPerkSheet.#onEditImage
     }
   };
 
@@ -31,6 +35,7 @@ export class WingsPerkSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     context.item = this.document;
     context.system = sys;
     context.isArchetype = sys.category === "archetype";
+    context.showTierTag = Boolean(sys.tierLabel && sys.tierLabel !== sys.sourceLabel);
 
     context.categoryOptions = [
       { value: "general", label: "General", selected: sys.category === "general" },
@@ -54,5 +59,9 @@ export class WingsPerkSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     ];
 
     return context;
+  }
+
+  static async #onEditImage(event, target) {
+    await openSheetImagePicker(this, target);
   }
 }

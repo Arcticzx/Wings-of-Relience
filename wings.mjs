@@ -11,6 +11,7 @@ import {
   registerCombatHooks,
   registerHotbarHooks,
   rollSpecialMoveMacro,
+  syncCharacterTokens,
   useUniversalActionMacro
 } from "./module/hooks/_module.mjs";
 
@@ -25,6 +26,7 @@ globalThis.wings = {
   helpers,
   chat,
   settings: { get: getSetting },
+  tokens: { syncCharacterTokens },
   macros: {
     rollSpecialMove: rollSpecialMoveMacro,
     useUniversalAction: useUniversalActionMacro
@@ -82,8 +84,9 @@ Hooks.once("init", () => {
   );
 });
 
-Hooks.once("ready", () => {
-  compendium.syncPerksCompendium();
+Hooks.once("ready", async () => {
+  await compendium.syncPerksCompendium();
+  await syncCharacterTokens();
 });
 
 registerCombatHooks();

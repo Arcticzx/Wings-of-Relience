@@ -1,4 +1,4 @@
-import { getAvailablePerks, PERKS_PACK_ID } from "../compendium.mjs";
+import { getAvailablePerks, PERKS_PACK_ID, promptPropertyPerkSelection } from "../compendium.mjs";
 import { WINGS_CONFIG } from "../config.mjs";
 import { countPerk } from "../helpers.mjs";
 
@@ -102,6 +102,7 @@ export class WingsPerkBrowser extends HandlebarsApplicationMixin(ApplicationV2) 
         ? (WINGS_CONFIG.archetypes[pSys.archetype]?.label || pSys.archetype || "Arquetipo")
         : "General";
       const tierLabel = (pSys.tier ?? 0) > 0 ? `Tier ${pSys.tier}` : "General";
+      const showTierTag = Boolean(tierLabel && tierLabel !== sourceLabel);
       const searchText = `${item.name} ${sourceLabel} ${tierLabel} ${pSys.effectSummary || ""} ${pSys.description || ""}`.toLowerCase();
 
       return {
@@ -112,6 +113,7 @@ export class WingsPerkBrowser extends HandlebarsApplicationMixin(ApplicationV2) 
         perkKey: pKey,
         sourceLabel,
         tierLabel,
+        showTierTag,
         wingCost,
         repeatable,
         maxStacks,
@@ -138,7 +140,7 @@ export class WingsPerkBrowser extends HandlebarsApplicationMixin(ApplicationV2) 
       ...(actorArch ? [{ id: "recommended", label: `Recomendados (${actorArchLabel})`, active: this.activeScope === "recommended" }] : []),
       { id: "general", label: "Generales", active: this.activeScope === "general" },
       ...(actorArch ? [{ id: "archetype", label: actorArchLabel, active: this.activeScope === "archetype" }] : []),
-      { id: "all", label: "Todos (98)", active: this.activeScope === "all" }
+      { id: "all", label: `Todos (${rawPerks.length})`, active: this.activeScope === "all" }
     ];
 
     context.tierFilters = [
@@ -199,7 +201,9 @@ export class WingsPerkBrowser extends HandlebarsApplicationMixin(ApplicationV2) 
     const perkData = this._loadedPerks[idx];
     if (!perkData) return;
 
-    const added = await this.actor.addPerkFromData(perkData, { spendWing });
+    const added = perkData.system?.perkKey === "propiedad"
+      ? await promptPropertyPerkSelection(this.actor, { spendWing })
+      : await this.actor.addPerkFromData(perkData, { spendWing });
     if (added) {
       await this.render();
     }

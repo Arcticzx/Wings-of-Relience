@@ -1,4 +1,5 @@
 import { WINGS_CONFIG } from "./config.mjs";
+import { formatPoints } from "./helpers.mjs";
 
 export const PERKS_PACK_ID = "wings-of-relience.perks";
 
@@ -35,7 +36,7 @@ const ARCHETYPE_ICONS = {
 };
 
 /**
- * Genera el catálogo completo de los 98 perks canónicos (14 Generales + 84 de Arquetipo)
+ * Genera el catálogo completo de los 89 perks canónicos (5 Generales + 84 de Arquetipo)
  * listos para poblar el Compendio o la Tienda de Perks.
  */
 export function buildCanonicalPerkItems() {
@@ -94,24 +95,138 @@ export function buildCanonicalPerkItems() {
 }
 
 /**
- * Siembra automáticamente el Compendio de Perks (`wings-of-relience.perks`) al iniciar el mundo como DJ.
- * Es idempotente: solo crea los perks que aún no existan en el compendio.
+ * Genera los 9 ítems desbloqueables mediante el perk general "Propiedad".
+ */
+export function buildPropertyUnlockItems() {
+  return Object.entries(WINGS_CONFIG.perks.propertyUnlocks || {}).map(([key, meta]) => {
+    const prop = WINGS_CONFIG.specialMoveProperties[meta.propertyKey];
+    const effectSummary = prop
+      ? `${prop.category} (${formatPoints(prop.points)} pts)`
+      : "Propiedad de Movimiento Especial";
+    const description = prop
+      ? `${meta.description} Efecto: ${prop.description}`
+      : meta.description;
+
+    return {
+      name: meta.label,
+      type: "perk",
+      img: "icons/svg/upgrade.svg",
+      system: {
+        perkKey: key,
+        category: "general",
+        archetype: "",
+        tier: 0,
+        repeatable: false,
+        maxStacks: 1,
+        wingCost: 1,
+        effectSummary,
+        isAutomated: false,
+        description
+      }
+    };
+  });
+}
+
+/**
+ * Abre una ventana de selección cuando el jugador adquiere el perk "Propiedad"
+ * para elegir directamente cuál propiedad especial desbloquear.
+ */
+export async function promptPropertyPerkSelection(actor, { spendWing = false } = {}) {
+  if (!actor) return null;
+  if (spendWing && (actor.system?.progression?.wings || 0) < 1) {
+    ui.notifications.warn("No tienes Alas suficientes para comprar este perk.");
+    return null;
+  }
+
+  const owned = new Set(actor.system?.activePerkKeys || actor.system?.perks || []);
+  const choices = buildPropertyUnlockItems().filter((item) => !owned.has(item.system.perkKey));
+
+  if (!choices.length) {
+    ui.notifications.warn("Ya has desbloqueado todas las propiedades especiales disponibles.");
+    return null;
+  }
+
+  const listHtml = choices.map((item, idx) => `
+    <label class="wor-prop-choice">
+      <input type="radio" name="propertyPerkKey" value="${item.system.perkKey}" ${idx === 0 ? "checked" : ""}/>
+      <div class="wor-prop-choice-body">
+        <div class="wor-prop-choice-head">
+          <strong>${item.name.replace(/^Propiedad:\s*/, "")}</strong>
+          <span class="wor-prop-choice-meta">${item.system.effectSummary}</span>
+        </div>
+        <p>${item.system.description}</p>
+      </div>
+    </label>
+  `).join("");
+
+  const content = `<div class="wor-prop-picker">
+    <p class="wor-prop-picker-hint">Selecciona la propiedad de Movimiento Especial que deseas desbloquear${spendWing ? " (1 Ala)" : ""}:</p>
+    <div class="wor-prop-picker-list">${listHtml}</div>
+  </div>`;
+
+  const DialogV2 = foundry.applications?.api?.DialogV2;
+  if (!DialogV2?.wait) {
+    return actor.addPerkFromData(choices[0], { spendWing });
+  }
+
+  const selectedKey = await DialogV2.wait({
+    classes: ["wings", "wor-prop-dialog"],
+    window: { title: "Elegir Propiedad de Movimiento Especial" },
+    content,
+    buttons: [
+      {
+        action: "confirm",
+        label: spendWing ? "Comprar Propiedad (1 Ala)" : "Añadir Propiedad",
+        default: true,
+        callback: (_event, _button, dialog) => {
+          const root = dialog?.element || dialog;
+          return root?.querySelector?.('input[name="propertyPerkKey"]:checked')?.value || null;
+        }
+      },
+      {
+        action: "cancel",
+        label: "Cancelar"
+      }
+    ],
+    rejectClose: false
+  });
+
+  if (!selectedKey || selectedKey === "cancel") return null;
+  const chosenItem = choices.find((c) => c.system.perkKey === selectedKey);
+  if (!chosenItem) return null;
+
+  return actor.addPerkFromData(chosenItem, { spendWing });
+}
+
+/**
+ * Siembra automáticamente el Compendio de Perks (`wings-of-relience.perks`) al iniciar el mundo como DJ
+ * y limpia entradas obsoletas de propiedades sueltas si existían en versiones previas.
  */
 export async function syncPerksCompendium() {
-  if (!game?.user?.isGM) return { created: 0, total: 0 };
+  if (!game?.user?.isGM) return { created: 0, deleted: 0, total: 0 };
   const pack = game.packs?.get?.(PERKS_PACK_ID);
-  if (!pack) return { created: 0, total: 0 };
+  if (!pack) return { created: 0, deleted: 0, total: 0 };
 
   const existingIndex = await pack.getIndex({ fields: ["system.perkKey"] });
+  const obsoleteKeys = new Set(Object.keys(WINGS_CONFIG.perks.propertyUnlocks || {}));
   const existingKeys = new Set();
+  const obsoleteIds = [];
+
   for (const entry of existingIndex.values ? existingIndex.values() : existingIndex) {
-    if (entry?.system?.perkKey) existingKeys.add(entry.system.perkKey);
+    const key = entry?.system?.perkKey;
+    if (!key) continue;
+    if (obsoleteKeys.has(key)) {
+      const entryId = entry._id || entry.id;
+      if (entryId) obsoleteIds.push(entryId);
+    } else {
+      existingKeys.add(key);
+    }
   }
 
   const canonical = buildCanonicalPerkItems();
   const missing = canonical.filter((item) => !existingKeys.has(item.system.perkKey));
-  if (!missing.length) {
-    return { created: 0, total: existingKeys.size };
+  if (!missing.length && !obsoleteIds.length) {
+    return { created: 0, deleted: 0, total: existingKeys.size };
   }
 
   const wasLocked = Boolean(pack.locked);
@@ -120,41 +235,47 @@ export async function syncPerksCompendium() {
   }
 
   try {
-    const folderIds = new Map();
-    if (pack.folders) {
-      for (const f of pack.folders.values ? pack.folders.values() : pack.folders) {
-        if (f?.name && f?.id) folderIds.set(f.name, f.id);
-      }
+    if (obsoleteIds.length && typeof Item?.deleteDocuments === "function") {
+      await Item.deleteDocuments(obsoleteIds, { pack: pack.collection });
     }
 
-    const neededFolders = [...new Set(missing.map((m) => m.folderName).filter(Boolean))]
-      .filter((name) => !folderIds.has(name));
-
-    if (neededFolders.length && typeof Folder?.createDocuments === "function") {
-      const createdFolders = await Folder.createDocuments(
-        neededFolders.map((name, idx) => ({
-          name,
-          type: "Item",
-          sorting: "a",
-          sort: idx * 100
-        })),
-        { pack: pack.collection }
-      );
-      for (const f of createdFolders || []) {
-        if (f?.name && f?.id) folderIds.set(f.name, f.id);
+    if (missing.length) {
+      const folderIds = new Map();
+      if (pack.folders) {
+        for (const f of pack.folders.values ? pack.folders.values() : pack.folders) {
+          if (f?.name && f?.id) folderIds.set(f.name, f.id);
+        }
       }
-    }
 
-    const payloads = missing.map((item) => ({
-      name: item.name,
-      type: item.type,
-      img: item.img,
-      folder: folderIds.get(item.folderName) ?? null,
-      system: item.system
-    }));
+      const neededFolders = [...new Set(missing.map((m) => m.folderName).filter(Boolean))]
+        .filter((name) => !folderIds.has(name));
 
-    if (typeof Item?.createDocuments === "function") {
-      await Item.createDocuments(payloads, { pack: pack.collection });
+      if (neededFolders.length && typeof Folder?.createDocuments === "function") {
+        const createdFolders = await Folder.createDocuments(
+          neededFolders.map((name, idx) => ({
+            name,
+            type: "Item",
+            sorting: "a",
+            sort: idx * 100
+          })),
+          { pack: pack.collection }
+        );
+        for (const f of createdFolders || []) {
+          if (f?.name && f?.id) folderIds.set(f.name, f.id);
+        }
+      }
+
+      const payloads = missing.map((item) => ({
+        name: item.name,
+        type: item.type,
+        img: item.img,
+        folder: folderIds.get(item.folderName) ?? null,
+        system: item.system
+      }));
+
+      if (typeof Item?.createDocuments === "function") {
+        await Item.createDocuments(payloads, { pack: pack.collection });
+      }
     }
   } finally {
     if (wasLocked && typeof pack.configure === "function") {
@@ -162,7 +283,11 @@ export async function syncPerksCompendium() {
     }
   }
 
-  return { created: missing.length, total: existingKeys.size + missing.length };
+  return {
+    created: missing.length,
+    deleted: obsoleteIds.length,
+    total: existingKeys.size + missing.length
+  };
 }
 
 /**
@@ -173,7 +298,8 @@ export async function getAvailablePerks() {
   if (pack && typeof pack.getDocuments === "function") {
     try {
       const docs = await pack.getDocuments();
-      const perkDocs = docs.filter((d) => d.type === "perk");
+      const obsoleteKeys = new Set(Object.keys(WINGS_CONFIG.perks.propertyUnlocks || {}));
+      const perkDocs = docs.filter((d) => d.type === "perk" && !obsoleteKeys.has(d.system?.perkKey));
       if (perkDocs.length > 0) {
         return perkDocs.map((d) => ({
           uuid: d.uuid,

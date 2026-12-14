@@ -1,5 +1,6 @@
 import { WINGS_CONFIG } from "../config.mjs";
 import { formatPoints, normalizePropertyKey } from "../helpers.mjs";
+import { openSheetImagePicker } from "./image-picker.mjs";
 
 const { ItemSheetV2 } = foundry.applications.sheets;
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -15,6 +16,9 @@ export class WingsSpecialMoveSheet extends HandlebarsApplicationMixin(ItemSheetV
     form: {
       submitOnChange: true,
       closeOnSubmit: false
+    },
+    actions: {
+      editImage: WingsSpecialMoveSheet.#onEditImage
     }
   };
 
@@ -133,5 +137,9 @@ export class WingsSpecialMoveSheet extends HandlebarsApplicationMixin(ItemSheetV
       data.system.isProjectile = data.system.category === "proyectil";
     }
     return data;
+  }
+
+  static async #onEditImage(event, target) {
+    await openSheetImagePicker(this, target);
   }
 }

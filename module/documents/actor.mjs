@@ -18,12 +18,71 @@ export class WingsActor extends Actor {
   async _preCreate(data, options, user) {
     await super._preCreate?.(data, options, user);
     if (this.type === "character" && typeof this.updateSource === "function") {
-      this.updateSource({
+      const updates = {
         "prototypeToken.actorLink": true,
         "prototypeToken.disposition": 1,
         "prototypeToken.bar1.attribute": "resources.hp",
         "prototypeToken.bar2.attribute": "resources.pa"
-      });
+      };
+      if (data?.img && data.img !== "icons/svg/mystery-man.svg") {
+        updates["prototypeToken.texture.src"] = data.img;
+      }
+      this.updateSource(updates);
+    }
+  }
+
+  async _preUpdate(changed, options, user) {
+    await super._preUpdate?.(changed, options, user);
+    options.wingsPrevImg = this.img;
+    options.wingsPrevName = this.name;
+
+    if (changed.img && !changed.prototypeToken?.texture?.src) {
+      const currentTokSrc = this.prototypeToken?.texture?.src;
+      if (!currentTokSrc || currentTokSrc === "icons/svg/mystery-man.svg" || currentTokSrc === this.img) {
+        changed.prototypeToken = {
+          ...(changed.prototypeToken || {}),
+          texture: { ...(changed.prototypeToken?.texture || {}), src: changed.img }
+        };
+      }
+    }
+
+    if (changed.name && !changed.prototypeToken?.name) {
+      const currentTokName = this.prototypeToken?.name;
+      if (!currentTokName || currentTokName === this.name) {
+        changed.prototypeToken = {
+          ...(changed.prototypeToken || {}),
+          name: changed.name
+        };
+      }
+    }
+  }
+
+  _onUpdate(changed, options, userId) {
+    super._onUpdate?.(changed, options, userId);
+    if ((game?.user?.id && game.user.id !== userId) || this.isToken) return;
+    if (!changed.img && !changed.name) return;
+
+    const activeTokens = typeof this.getActiveTokens === "function"
+      ? this.getActiveTokens(true, true)
+      : [];
+
+    for (const tokenDoc of activeTokens || []) {
+      if (!tokenDoc?.actorLink) continue;
+      const patch = {};
+      if (changed.img) {
+        const tokSrc = tokenDoc.texture?.src;
+        if (!tokSrc || tokSrc === "icons/svg/mystery-man.svg" || tokSrc === options?.wingsPrevImg) {
+          patch["texture.src"] = changed.img;
+        }
+      }
+      if (changed.name) {
+        if (!tokenDoc.name || tokenDoc.name === options?.wingsPrevName) {
+          patch.name = changed.name;
+        }
+      }
+      if (Object.keys(patch).length && typeof tokenDoc.update === "function") {
+        tokenDoc.update(patch);
+      }
     }
   }
 

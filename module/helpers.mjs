@@ -54,6 +54,9 @@ export function lookupPerkMetadata(perkKey) {
   if (WINGS_CONFIG.perks.general[perkKey]) {
     return { key: perkKey, source: "General", ...WINGS_CONFIG.perks.general[perkKey] };
   }
+  if (WINGS_CONFIG.perks.propertyUnlocks?.[perkKey]) {
+    return { key: perkKey, source: "General", ...WINGS_CONFIG.perks.propertyUnlocks[perkKey] };
+  }
   for (const [archKey, perkSet] of Object.entries(WINGS_CONFIG.perks.archetype)) {
     if (perkSet[perkKey]) {
       return {

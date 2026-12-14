@@ -25,7 +25,12 @@ const chatLog = [];
 const actorRegistry = new Map();
 let forcedRollValue = null;
 
+const deletedPackIds = [];
+
 globalThis.foundry = {
+  utils: {
+    getProperty: (obj, prop) => prop.split(".").reduce((acc, k) => acc?.[k], obj)
+  },
   abstract: {
     TypeDataModel: class TypeDataModel {
       constructor(data = {}) { Object.assign(this, data); }
@@ -47,11 +52,24 @@ globalThis.foundry = {
     },
     api: {
       ApplicationV2: class ApplicationV2 {},
-      HandlebarsApplicationMixin: (Base) => class extends Base {}
+      HandlebarsApplicationMixin: (Base) => class extends Base {},
+      DialogV2: {
+        async wait() {
+          return globalThis.__mockDialogResult ?? null;
+        }
+      }
     },
     apps: {
       DocumentSheetConfig: {
         registerSheet: (...args) => { registeredSheets.push(args); }
+      },
+      FilePicker: {
+        implementation: class MockFilePicker {
+          constructor(cfg) { this.cfg = cfg; }
+          async browse() {
+            await this.cfg.callback("custom/updated-portrait.png");
+          }
+        }
       }
     }
   }
@@ -111,9 +129,10 @@ const mockPerksPack = {
 };
 
 globalThis.game = {
-  system: { id: "wings-of-relience", version: "1.4.0" },
-  user: { isGM: true, targets: new Set() },
+  system: { id: "wings-of-relience", version: "1.4.1" },
+  user: { id: "gm1", isGM: true, targets: new Set() },
   actors: actorRegistry,
+  scenes: [],
   packs: new Map([["wings-of-relience.perks", mockPerksPack]]),
   settings: {
     settings: settingsMeta,
@@ -212,6 +231,13 @@ globalThis.Item = class Item {
       return created;
     });
   }
+  static async deleteDocuments(ids) {
+    for (const id of ids) {
+      deletedPackIds.push(id);
+      const idx = mockPackItems.findIndex((i) => i.id === id);
+      if (idx >= 0) mockPackItems.splice(idx, 1);
+    }
+  }
 };
 globalThis.Combat = class Combat {
   constructor(data = {}) {
@@ -270,7 +296,8 @@ assert.equal(registeredSheets.length, 3);
 assert.equal(chatRenderCallbacks.length, 1);
 assert.equal(Object.keys(WINGS_CONFIG.archetypes).length, 7);
 assert.equal(Object.keys(WINGS_CONFIG.skills).length, 22);
-assert.equal(Object.keys(WINGS_CONFIG.perks.general).length, 14);
+assert.equal(Object.keys(WINGS_CONFIG.perks.general).length, 5);
+assert.equal(Object.keys(WINGS_CONFIG.perks.propertyUnlocks).length, 9);
 
 // 1. Verificar que los 7 arquetipos tengan exactamente 12 perks (4 por tier x 3 tiers)
 for (const [archKey, perkSet] of Object.entries(WINGS_CONFIG.perks.archetype)) {
@@ -589,35 +616,60 @@ assert.equal(vitHero.system.resources.hp.value, 76);
 await WingsActorClass.applyHealingFromMessage(vitMsg); // +8 HP => 84
 assert.equal(vitHero.system.resources.hp.value, 84);
 
-// 11. Compendio y Tienda de Perks (v0.4.0)
+// 11. Compendio, Propiedad unificada, Retratos (editImage) y Sincronización Token <-> Hoja (v0.4.1)
 assert.ok(globalThis.wings.compendium);
+assert.ok(globalThis.wings.tokens?.syncCharacterTokens);
 assert.ok(globalThis.wings.dataModels.WingsPerkDataModel);
 assert.ok(globalThis.wings.sheets.WingsPerkSheet);
 assert.ok(globalThis.wings.sheets.WingsPerkBrowser);
 
 const canonicalPerks = globalThis.wings.compendium.buildCanonicalPerkItems();
-assert.equal(canonicalPerks.length, 98, "Deben existir exactamente 98 perks canónicos (14 + 84)");
+assert.equal(canonicalPerks.length, 89, "Deben existir exactamente 89 perks canónicos en el compendio (5 Generales + 84 Arquetipos)");
 assert.ok(canonicalPerks.every((p) => p.type === "perk" && p.system.perkKey && p.system.description));
 
-// Poblamiento automático del compendio en ready + idempotencia
+const propertyUnlocks = globalThis.wings.compendium.buildPropertyUnlockItems();
+assert.equal(propertyUnlocks.length, 9, "Deben existir 9 propiedades desbloqueables bajo el perk Propiedad");
+
+// Simular un item obsoleto suelto en compendio previo para verificar limpieza automática
+mockPackItems.push({ id: "old_prop_1", name: "Rompeguardias (Propiedad)", type: "perk", system: { perkKey: "rompeguardiasPerk" } });
+
+// Poblamiento automático del compendio en ready + limpieza de obsoletos + idempotencia
 assert.equal(readyCallbacks.length, 1);
 const firstSync = await globalThis.wings.compendium.syncPerksCompendium();
-assert.equal(firstSync.created, 98);
+assert.equal(firstSync.created, 89);
+assert.equal(firstSync.deleted, 1, "Debe limpiar entradas obsoletas *(Propiedad) del compendio");
+assert.ok(deletedPackIds.includes("old_prop_1"));
 assert.equal(mockPerksPack.locked, true, "El compendio vuelve a quedar bloqueado tras poblarse");
 assert.equal(mockPackFolders.length, 8, "1 carpeta Generales + 7 carpetas de Arquetipo");
 const secondSync = await globalThis.wings.compendium.syncPerksCompendium();
 assert.equal(secondSync.created, 0, "Sincronización debe ser idempotente");
 
 const availablePerks = await globalThis.wings.compendium.getAvailablePerks();
-assert.equal(availablePerks.length, 98);
+assert.equal(availablePerks.length, 89);
 
-// Compra directa con Alas, bloqueo sin Alas, bloqueo de duplicados y stack repetible
-const storeHero = makeActor("StoreHero", "grappler", { will: 2 }, { wings: 1 });
+// Compra directa con Alas, bloqueo sin Alas, bloqueo de duplicados y selector de Propiedad
+const storeHero = makeActor("StoreHero", "grappler", { will: 2 }, { wings: 2 });
 const robustoData = availablePerks.find((p) => p.system.perkKey === "robusto");
 const boughtRobusto = await storeHero.addPerkFromData(robustoData, { spendWing: true });
 assert.ok(boughtRobusto);
-assert.equal(storeHero.system.progression.wings, 0, "Comprar Robusto debe descontar 1 Ala");
+assert.equal(storeHero.system.progression.wings, 1, "Comprar Robusto debe descontar 1 Ala");
 assert.equal(storeHero.system.resources.hp.max, 145, "Perk embebido Robusto aplica +25 HP automáticamente");
+
+// Selector de Propiedad mediante promptPropertyPerkSelection
+globalThis.__mockDialogResult = "rompeguardiasPerk";
+const boughtProp = await globalThis.wings.compendium.promptPropertyPerkSelection(storeHero, { spendWing: true });
+assert.ok(boughtProp);
+assert.equal(boughtProp.system.perkKey, "rompeguardiasPerk");
+assert.equal(storeHero.system.progression.wings, 0, "Comprar Propiedad debe descontar 1 Ala");
+
+// Cancelar diálogo de Propiedad no gasta Alas
+await storeHero.update({ "system.progression.wings": 1 });
+globalThis.__mockDialogResult = "cancel";
+const cancelledProp = await globalThis.wings.compendium.promptPropertyPerkSelection(storeHero, { spendWing: true });
+assert.equal(cancelledProp, null);
+assert.equal(storeHero.system.progression.wings, 1, "Cancelar selector no debe gastar Alas");
+await storeHero.update({ "system.progression.wings": 0 });
+globalThis.__mockDialogResult = null;
 
 warnings.length = 0;
 const dupBlocked = await storeHero.addPerkFromData(robustoData, { spendWing: false });
@@ -630,13 +682,66 @@ const noWingBlocked = await storeHero.addPerkFromData(pasoData, { spendWing: tru
 assert.equal(noWingBlocked, null, "No se permite comprar sin Alas suficientes");
 assert.ok(warnings.some((w) => w.includes("Alas suficientes")));
 
-// 12. Estructura de repositorio v0.4.0: manifiesto, idioma, estilos, plantillas sin <style> y 0 emojis
+// 11b. editImage registrado en las 3 hojas V2 y FilePicker funcionando
+for (const SheetCls of [
+  globalThis.wings.sheets.WingsActorSheet,
+  globalThis.wings.sheets.WingsSpecialMoveSheet,
+  globalThis.wings.sheets.WingsPerkSheet
+]) {
+  assert.equal(typeof SheetCls.DEFAULT_OPTIONS?.actions?.editImage, "function", `${SheetCls.name} debe registrar action editImage`);
+}
+const { openSheetImagePicker } = await import(new URL("../module/sheets/image-picker.mjs", import.meta.url).href);
+const mockUpdatedDocs = [];
+await openSheetImagePicker(
+  {
+    document: {
+      img: "icons/svg/mystery-man.svg",
+      async update(patch) { mockUpdatedDocs.push(patch); }
+    },
+    position: { top: 50, left: 50 }
+  },
+  { dataset: { field: "img" } }
+);
+assert.deepEqual(mockUpdatedDocs[0], { img: "custom/updated-portrait.png" });
+
+// 11c. Sincronización de Token <-> Hoja (_preUpdate y syncCharacterTokens)
+const syncHero = makeActor("SyncHero", "shoto", { will: 2 });
+syncHero.type = "character";
+syncHero.img = "icons/svg/mystery-man.svg";
+syncHero.prototypeToken = { actorLink: false, disposition: 0, texture: { src: "icons/svg/mystery-man.svg" }, bar1: {}, bar2: {} };
+const preUpdateChanged = { img: "custom/hero-portrait.png", name: "SyncHero V2" };
+await syncHero._preUpdate(preUpdateChanged, {}, "gm1");
+assert.equal(preUpdateChanged.prototypeToken.texture.src, "custom/hero-portrait.png", "_preUpdate sincroniza textura del prototipo");
+assert.equal(preUpdateChanged.prototypeToken.name, "SyncHero V2", "_preUpdate sincroniza nombre del prototipo");
+
+syncHero.img = "custom/hero-portrait.png";
+const placedSceneToken = {
+  actor: syncHero,
+  actorLink: false,
+  texture: { src: "icons/svg/mystery-man.svg" },
+  bar1: {},
+  bar2: {},
+  async update(patch) { applyDotUpdate(this, patch); }
+};
+globalThis.game.scenes = [{ tokens: [placedSceneToken] }];
+actorRegistry.set("sync_hero_id", syncHero);
+const tokSyncRes = await globalThis.wings.tokens.syncCharacterTokens();
+assert.ok(tokSyncRes.actorsUpdated >= 1);
+assert.equal(tokSyncRes.tokensUpdated, 1);
+assert.equal(syncHero.prototypeToken.actorLink, true, "syncCharacterTokens vincula actorLink en personajes");
+assert.equal(placedSceneToken.actorLink, true, "syncCharacterTokens vincula tokens en escena");
+assert.equal(placedSceneToken.texture.src, "custom/hero-portrait.png", "syncCharacterTokens sincroniza retrato del actor al token en escena");
+assert.equal(placedSceneToken.bar1.attribute, "resources.hp");
+assert.equal(placedSceneToken.bar2.attribute, "resources.pa");
+globalThis.game.scenes = [];
+
+// 12. Estructura de repositorio v0.4.1 (Manifiesto Foundry 1.4.1): manifiesto, idioma, estilos, plantillas sin <style> y 0 emojis
 const sysJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "system.json"), "utf8"));
 const pkgJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "package.json"), "utf8"));
 const langJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "lang/es.json"), "utf8"));
 
-assert.equal(sysJson.version, "1.4.0");
-assert.equal(pkgJson.version, "1.4.0");
+assert.equal(sysJson.version, "1.4.1");
+assert.equal(pkgJson.version, "1.4.1");
 assert.equal(sysJson.initiative, "0");
 assert.ok(sysJson.documentTypes?.Item?.perk, "system.json debe registrar Item.perk");
 assert.ok(Array.isArray(sysJson.packs) && sysJson.packs.some((p) => p.name === "perks" && p.path === "packs/perks"));
@@ -674,7 +779,7 @@ for (const expected of ["data-perk-search", "buyPerk", "addPerkFree", "openCompe
 }
 
 const cssContent = fs.readFileSync(path.join(sysRoot, "styles/wings.css"), "utf8");
-for (const expected of [".application.wings.sheet .window-content", ".wor-sheet", ".wor-item-sheet", ".wor-perk-browser", ".wor-chat-card", ".wor-cond-note", ".wor-chat-btn--followup", "#eab308", "#7e22ce"]) {
+for (const expected of [".application.wings.sheet .window-content", ".wor-sheet", ".wor-item-sheet", ".wor-perk-browser", ".wor-prop-dialog", ".wor-chat-card", ".wor-cond-note", ".wor-chat-btn--followup", "#eab308", "#7e22ce"]) {
   assert.ok(cssContent.includes(expected), `styles/wings.css falta ${expected}`);
 }
 
@@ -718,4 +823,4 @@ for (const filePath of filesToAudit) {
   }
 }
 
-console.log("ALL WINGS OF RELIENCE v0.4.0 CHECKS PASSED!");
+console.log("ALL WINGS OF RELIENCE v0.4.1 (MANIFEST 1.4.1) CHECKS PASSED!");

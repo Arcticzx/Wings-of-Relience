@@ -443,7 +443,7 @@
                     {{else}}
                     <strong>{{label}}</strong>
                     {{/if}}
-                    <span class="wor-tag">{{source}} · {{tierLabel}}</span>
+                    <span class="wor-tag">{{source}}{{#if showTierTag}} · {{tierLabel}}{{/if}}</span>
                     {{#if effectSummary}}<span class="wor-perk-auto-pill">{{effectSummary}}</span>{{/if}}
                   </div>
                   <p>{{description}}</p>
