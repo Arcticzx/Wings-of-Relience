@@ -2,7 +2,7 @@
 
 Todos los cambios relevantes de **The Wings of Relience** se documentan en este archivo bajo el esquema pre-1.0 (`0.X.Y`).
 
-## [0.4.0] - 2026-12-14
+## [0.4.0] - 2026-12-14 (Manifiesto Foundry: 1.4.0)
 ### Reglas v0.4, Hoja Multi-Pestaña, Compendio de Perks y Arquitectura Modular
 - **Reglas del documento v0.4 y mecánicas jugables activas**: Combate por bandos sin iniciativa (`WingsCombat`, recarga de PA al inicio de ronda y anuncio en chat), 7 arquetipos revisados, proficiencias en las 22 habilidades (`2d6` vs `2d6 + atributo`), Progresión `0-100` y Alas, Gimmicks, Movimientos de Ruptura y 4 categorías de Movimientos Especiales (`Contacto`, `Agarre`, `Proyectil`, `Contraataque`) con tipo `Libre` a `0 PA` y subcategoría `Condicional` + validaciones de Tabla 2/3.
 - **Combate interactivo completo**: Parada manual con contra-reacción directa (`Lanzamiento` / `Ataque en Carrera` por 1 PA), aplicación y validación automática de estado `derribado` (`Lanzamiento`, `Derribador`, `Patear el suelo`), tirada enfrentada de `Command Grab` desde el chat (`Agilidad` / `Poder`), pasiva `Rushdown` (`+2`), aviso por repetir acción `Combo`, perks numéricos activos y botones de vitalidad (`Vigor`, `Sanador`, `Desgastante`).

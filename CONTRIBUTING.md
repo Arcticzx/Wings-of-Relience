@@ -17,10 +17,9 @@ Gracias por contribuir a **The Wings of Relience** para **Foundry VTT v14**.
 3. **Sin Emojis ni Estilos Inline en Plantillas**:
    - Las hojas HTML en `templates/` no deben incluir bloques `<style>`, `<form>` anidados ni emojis. Todos los estilos van en `styles/wings.css`.
 
-4. **Versionado (`0.X.Y`)**:
-   - El primer dígito permanece en `0` mientras el sistema esté en desarrollo previo al lanzamiento oficial (`1.0.0`).
-   - El segundo dígito (`0.X.0`) representa versiones mayores (por ejemplo `0.4.0`, `0.10.0`).
-   - El tercer dígito (`0.X.Y`) se reserva para correcciones de bugs, ajustes o extras menores dentro de esa versión (por ejemplo `0.4.1`, `0.9.2` -> `0.9.3`).
+4. **Versionado (`0.X.Y` oficial / `1.X.Y` en manifiesto Foundry)**:
+   - Oficialmente el sistema usa `0.X.Y`: el primer dígito permanece en `0` mientras esté en desarrollo previo a `1.0.0`, el segundo (`0.X.0`) representa versiones mayores (por ejemplo `0.4.0`, `0.10.0`), y el tercero (`0.X.Y`) correcciones o extras menores (por ejemplo `0.4.1`, `0.9.2` -> `0.9.3`).
+   - Técnicamente `system.json` y `package.json` mantienen el equivalente `1.X.Y` (`1.4.0` para la oficial `0.4.0`) para permitir actualizaciones en instalaciones de Foundry ya desplegadas.
    - No incrementar la versión por cada commit intermedio que forme parte de la misma actualización.
 
 ## Verificación antes de hacer PR / Push

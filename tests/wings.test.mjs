@@ -111,7 +111,7 @@ const mockPerksPack = {
 };
 
 globalThis.game = {
-  system: { id: "wings-of-relience", version: "0.4.0" },
+  system: { id: "wings-of-relience", version: "1.4.0" },
   user: { isGM: true, targets: new Set() },
   actors: actorRegistry,
   packs: new Map([["wings-of-relience.perks", mockPerksPack]]),
@@ -635,8 +635,8 @@ const sysJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "system.json"), "u
 const pkgJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "package.json"), "utf8"));
 const langJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "lang/es.json"), "utf8"));
 
-assert.equal(sysJson.version, "0.4.0");
-assert.equal(pkgJson.version, "0.4.0");
+assert.equal(sysJson.version, "1.4.0");
+assert.equal(pkgJson.version, "1.4.0");
 assert.equal(sysJson.initiative, "0");
 assert.ok(sysJson.documentTypes?.Item?.perk, "system.json debe registrar Item.perk");
 assert.ok(Array.isArray(sysJson.packs) && sysJson.packs.some((p) => p.name === "perks" && p.path === "packs/perks"));
