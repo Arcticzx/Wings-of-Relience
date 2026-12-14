@@ -137,7 +137,27 @@
   border: 1px solid var(--crimson); color: #fecdd3;
   font-size: 12.5px; font-weight: 600; border-radius: 2px;
 }
+
+.wor .wor-cover-wrap {
+  position: relative; width: 100%; height: 120px; overflow: hidden;
+  border: 1px solid var(--line-bright); background: #070a10;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+}
+.wor .wor-cover-img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: pointer; }
+.wor .wor-cover-btn {
+  position: absolute; right: 8px; bottom: 8px; padding: 4px 10px; cursor: pointer;
+  border: 1px solid var(--cyan); border-radius: 2px;
+  background: rgba(9, 12, 18, 0.88); color: var(--cyan);
+  font: 700 11px/1.2 var(--display); text-transform: uppercase; letter-spacing: .06em;
+}
+.wor .wor-cover-btn:hover { background: var(--cyan); color: #05080f; }
 </style>
+
+  <!-- PORTADA -->
+  <div class="wor-cover-wrap">
+    <img class="wor-cover-img" src="{{item.img}}" data-action="editImage" data-field="img" alt="{{item.name}}" title="Haz clic para cambiar la portada"/>
+    <button type="button" class="wor-cover-btn" data-action="editImage" data-field="img">Cambiar portada</button>
+  </div>
 
   <!-- CABECERA -->
   <header class="wor-hud">

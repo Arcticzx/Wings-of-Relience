@@ -30,6 +30,7 @@ export const WINGS_CONFIG = {
     comboMitigationMax: 10,
     comboConfidenceThreshold: 3,
     comboConfidenceReward: 1,
+    defeatConfidenceReward: 2,
     grapplerThrowConfidenceBonus: 1,
     burlaPACost: 1,
     burlaConfidenceGain: 1,
@@ -655,6 +656,8 @@ class WingsActor extends Actor {
     const isRemate = props.includes("rematador");
     const isInofensivo = mSys.isInofensivo || props.includes("inofensivo");
     const isAutoHit = props.includes("destinoSeguro");
+    const isRompeguardias = props.includes("rompeguardias");
+    const coverImg = item.img || "";
 
     const finalCost = this.#getEffectivePACost(mSys.paCost || 1, sys.combat.inCombo && isCombo);
     if (sys.resources.pa.value < finalCost) {
@@ -685,9 +688,14 @@ class WingsActor extends Actor {
         "system.combat.cancelNextFinisher": false
       });
 
+      const coverBanner = coverImg && !coverImg.endsWith("item-bag.svg")
+        ? `<div style="margin:0 0 6px;"><img src="${coverImg}" alt="${item.name}" style="width:100%;max-height:110px;object-fit:cover;border-radius:3px;border:1px solid #334155;"/></div>`
+        : "";
+
       return ChatMessage.create({
         speaker: ChatMessage.getSpeaker({ actor: this }),
         content: `<div>
+          ${coverBanner}
           <h3 style="margin:0;">${item.name} (${finalCost} PA)</h3>
           <div style="margin:4px 0;">${tagsHtml}</div>
           <p><strong>Valor de soporte / efecto base:</strong> ${mSys.supportBase ?? mSys.balance?.baseValue ?? mSys.damageBase}</p>
@@ -723,6 +731,8 @@ class WingsActor extends Actor {
       flatDmg: perHitBase,
       hitCount,
       isAutoHit,
+      isRompeguardias,
+      coverImg,
       isIniciador,
       isCombo,
       isRemate,
@@ -764,6 +774,7 @@ class WingsActor extends Actor {
       extraMitigation: payload.extraMitigation || 0,
       ignoreMT: false,
       sourceName: payload.actionName,
+      attackerUuid: actor.uuid,
       attackerName: actor.name
     };
 
@@ -785,7 +796,7 @@ class WingsActor extends Actor {
     });
   }
 
-  static async applyDamageToTargets({ damage, extraMitigation = 0, ignoreMT = false, sourceName = "Ataque" }) {
+  static async applyDamageToTargets({ damage, extraMitigation = 0, ignoreMT = false, sourceName = "Ataque", attackerUuid = null }) {
     const targets = game.user.targets?.size
       ? [...game.user.targets]
       : (canvas?.tokens?.controlled || []);
@@ -795,6 +806,8 @@ class WingsActor extends Actor {
     }
 
     const appliedLines = [];
+    let defeatedCount = 0;
+
     for (const token of targets) {
       const targetActor = token.actor;
       if (!targetActor) continue;
@@ -811,9 +824,13 @@ class WingsActor extends Actor {
 
       await targetActor.update({ "system.resources.hp.value": nextHP });
 
-      const defeatNote = nextHP === 0 && prevHP > 0
-        ? `<br/><strong>${targetActor.name} cae a 0 HP (Inconsciente).</strong> (+2 Confianza al atacante por derrotar oponente)`
-        : "";
+      let defeatNote = "";
+      if (nextHP === 0 && prevHP > 0) {
+        if (targetActor.uuid !== attackerUuid) {
+          defeatedCount += 1;
+        }
+        defeatNote = `<br/><strong>${targetActor.name} cae a 0 HP (Inconsciente).</strong>`;
+      }
       const mtText = ignoreMT ? "ignora MT" : `${damage} - ${totalMT} MT`;
 
       appliedLines.push(
@@ -822,10 +839,102 @@ class WingsActor extends Actor {
     }
 
     if (!appliedLines.length) return;
+
+    let confidenceNote = "";
+    if (defeatedCount > 0 && attackerUuid) {
+      const attacker = await fromUuid(attackerUuid);
+      const reward = defeatedCount * WINGS_CONFIG.combatRules.defeatConfidenceReward;
+      if (attacker && attacker.isOwner) {
+        const nextConf = Math.min(
+          WINGS_CONFIG.combatRules.maxConfidence,
+          attacker.system.resources.confidence.value + reward
+        );
+        await attacker.update({ "system.resources.confidence.value": nextConf });
+        confidenceNote = `<p style="color:#a855f7;font-weight:bold;margin:6px 0 0;">${attacker.name} recibe +${reward} Confianza por reducir a 0 HP al oponente (Total: ${nextConf}/${WINGS_CONFIG.combatRules.maxConfidence}).</p>`;
+      } else if (attacker) {
+        confidenceNote = `<p style="color:#a855f7;font-weight:bold;margin:6px 0 0;">El DJ debe otorgar +${reward} Confianza a ${attacker.name} por reducir a 0 HP al oponente.</p>`;
+      }
+    }
+
     return ChatMessage.create({
       content: `<div>
         <h4 style="margin:0 0 4px;">Daño aplicado: ${sourceName}</h4>
         <ul style="margin:0 0 0 16px;padding:0;">${appliedLines.join("")}</ul>
+        ${confidenceNote}
+      </div>`
+    });
+  }
+
+  static async rollManualParryFromMessage(message) {
+    const payload = message?.getFlag("wings-of-relience", "attackPayload");
+    if (!payload) return;
+
+    if (payload.wasInCombo) {
+      return ui.notifications.warn("No se puede usar Parry durante un combo.");
+    }
+    if (payload.isRompeguardias) {
+      return ui.notifications.warn("Este ataque tiene Rompeguardias y no puede ser parado.");
+    }
+
+    const guardResults = payload.guardResults || [];
+    const controlledUuids = new Set(
+      (canvas?.tokens?.controlled || []).map((t) => t.actor?.uuid).filter(Boolean)
+    );
+
+    let defender = null;
+    let matchedGuardEntry = null;
+
+    for (const entry of guardResults) {
+      const candidate = await fromUuid(entry.targetUuid);
+      if (!candidate || !candidate.isOwner) continue;
+      if (!defender || controlledUuids.has(candidate.uuid)) {
+        defender = candidate;
+        matchedGuardEntry = entry;
+        if (controlledUuids.has(candidate.uuid)) break;
+      }
+    }
+
+    if (!defender) {
+      const controlledActor = canvas?.tokens?.controlled?.find((t) => t.actor?.isOwner)?.actor;
+      if (controlledActor) {
+        defender = controlledActor;
+      } else if (game.user.character?.isOwner) {
+        defender = game.user.character;
+      }
+    }
+
+    if (!defender) {
+      return ui.notifications.warn("Selecciona tu token (o marca objetivo) para realizar Parry manual.");
+    }
+
+    if (!matchedGuardEntry) {
+      return defender.rollDefense(true);
+    }
+
+    const parryCost = WINGS_CONFIG.combatRules.parryPACost;
+    if (defender.system.resources.pa.value < parryCost) {
+      return ui.notifications.warn(`${defender.name} no tiene suficientes PA para realizar un Parry (${parryCost} PA).`);
+    }
+
+    await defender.update({ "system.resources.pa.value": defender.system.resources.pa.value - parryCost });
+
+    const parryRoll = await new Roll(WINGS_CONFIG.combatRules.parryBonusDie).evaluate();
+    const newGuardTotal = matchedGuardEntry.guardTotal + parryRoll.total;
+    const blocked = payload.atkTotal <= newGuardTotal;
+    const counterNote = defender.system.archetype === "counter"
+      ? `<p style="color:#58180d;font-size:12px;margin:4px 0 0;"><em>Pasiva Counter/Reversal: Puedes contraatacar sin costo de PA si bloqueas (sin combos).</em></p>`
+      : "";
+
+    const resultLine = blocked
+      ? `<p style="color:#16a34a;font-weight:bold;margin:4px 0;">PARRY EXITOSO: Ataque bloqueado (${matchedGuardEntry.guardTotal} Guardia + ${parryRoll.total} Parry = ${newGuardTotal} vs ${payload.atkTotal} Ataque).</p><p style="font-size:12px;margin:2px 0 0;"><em>Si estás en rango de toque, puedes gastar 1 PA extra para Lanzamiento o Ataque en Carrera.</em></p>${counterNote}`
+      : `<p style="color:#dc2626;font-weight:bold;margin:4px 0;">PARRY INSUFICIENTE: El ataque supera la defensa (${matchedGuardEntry.guardTotal} Guardia + ${parryRoll.total} Parry = ${newGuardTotal} vs ${payload.atkTotal} Ataque).</p>`;
+
+    return parryRoll.toMessage({
+      speaker: ChatMessage.getSpeaker({ actor: defender }),
+      flavor: `<div>
+        <h3 style="margin:0;">Parry Manual de ${defender.name} (${parryCost} PA)</h3>
+        <p style="font-size:12px;margin:2px 0;"><strong>Contra:</strong> ${payload.actionName}</p>
+        ${resultLine}
       </div>`
     });
   }
@@ -1078,6 +1187,8 @@ class WingsActor extends Actor {
     flatDmg = 0,
     hitCount = 1,
     isAutoHit = false,
+    isRompeguardias = false,
+    coverImg = "",
     isIniciador = false,
     isCombo = false,
     isRemate = false,
@@ -1114,6 +1225,10 @@ class WingsActor extends Actor {
 
     const passiveHtml = this.#buildAttackPassiveNotes(sys.archetype, attrs, comboResult);
     const comboBannerHtml = this.#buildComboBannerHtml(comboResult);
+    const coverHtml = coverImg && !coverImg.endsWith("item-bag.svg")
+      ? `<div style="margin:0 0 6px;"><img src="${coverImg}" alt="${title}" style="width:100%;max-height:110px;object-fit:cover;border-radius:3px;border:1px solid #334155;"/></div>`
+      : "";
+    const targets = (!wasInCombo && !isAutoHit && game.user.targets?.size) ? [...game.user.targets] : [];
     const messages = [];
 
     for (let i = 0; i < hitCount; i += 1) {
@@ -1126,33 +1241,31 @@ class WingsActor extends Actor {
         ? `${archDiceTerms.join(" + ")} ${formatSignedTerm(totalFlat)}`
         : `${totalFlat}`;
 
-      const attackPayload = {
-        actorUuid: this.uuid,
-        actionName: hitTitle,
-        dmgFormula,
-        extraMitigation: comboResult.extraMitigation,
-        isIniciador,
-        wasInCombo,
-        isFinisherTriggered: comboResult.isFinisherTriggered && i === hitCount - 1,
-        effectHtml
-      };
-
-      const grazeBtnHtml = !wasInCombo && sys.archetype === "heavyHitter"
-        ? `<button type="button" data-wings-chat-action="applyGrazeDamage" style="padding:5px 8px;background:#3a2c22;color:#ffd166;border:1px solid #ffb703;border-radius:3px;font-weight:bold;cursor:pointer;">Fallo &le;3 (${attrs.might.value} sin MT)</button>`
-        : "";
-
-      const buttonsHtml = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
-        <button type="button" data-wings-chat-action="rollDamage" style="flex:1;padding:5px 8px;background:#111722;color:#00e5ff;border:1px solid #00e5ff;border-radius:3px;font-weight:bold;cursor:pointer;">
-          Tirar Daño (${dmgFormula})
-        </button>
-        ${grazeBtnHtml}
-      </div>`;
+      const hitCoverHtml = i === 0 ? coverHtml : "";
 
       if (wasInCombo) {
+        const attackPayload = {
+          actorUuid: this.uuid,
+          actionName: hitTitle,
+          dmgFormula,
+          extraMitigation: comboResult.extraMitigation,
+          isIniciador,
+          wasInCombo: true,
+          isRompeguardias,
+          isFinisherTriggered: comboResult.isFinisherTriggered && i === hitCount - 1,
+          effectHtml
+        };
+        const buttonsHtml = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+          <button type="button" data-wings-chat-action="rollDamage" style="flex:1;padding:5px 8px;background:#111722;color:#00e5ff;border:1px solid #00e5ff;border-radius:3px;font-weight:bold;cursor:pointer;">
+            Tirar Daño (${dmgFormula})
+          </button>
+        </div>`;
+
         const msg = await ChatMessage.create({
           speaker: ChatMessage.getSpeaker({ actor: this }),
           flags: { "wings-of-relience": { attackPayload } },
           content: `<div>
+            ${hitCoverHtml}
             <h3 style="margin:0;">${hitTitle}${i === 0 ? ` (${paCost} PA)` : ""}</h3>
             <div style="margin:4px 0;">${tagsHtml}</div>
             ${i === 0 ? comboBannerHtml : ""}
@@ -1166,10 +1279,32 @@ class WingsActor extends Actor {
       }
 
       if (isAutoHit) {
+        const attackPayload = {
+          actorUuid: this.uuid,
+          actionName: hitTitle,
+          dmgFormula,
+          extraMitigation: 0,
+          isIniciador,
+          wasInCombo: false,
+          isRompeguardias,
+          isFinisherTriggered: false,
+          effectHtml
+        };
+        const grazeBtnHtml = sys.archetype === "heavyHitter"
+          ? `<button type="button" data-wings-chat-action="applyGrazeDamage" style="padding:5px 8px;background:#3a2c22;color:#ffd166;border:1px solid #ffb703;border-radius:3px;font-weight:bold;cursor:pointer;">Fallo &le;3 (${attrs.might.value} sin MT)</button>`
+          : "";
+        const buttonsHtml = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+          <button type="button" data-wings-chat-action="rollDamage" style="flex:1;padding:5px 8px;background:#111722;color:#00e5ff;border:1px solid #00e5ff;border-radius:3px;font-weight:bold;cursor:pointer;">
+            Tirar Daño (${dmgFormula})
+          </button>
+          ${grazeBtnHtml}
+        </div>`;
+
         const msg = await ChatMessage.create({
           speaker: ChatMessage.getSpeaker({ actor: this }),
           flags: { "wings-of-relience": { attackPayload } },
           content: `<div>
+            ${hitCoverHtml}
             <h3 style="margin:0;">${hitTitle}${i === 0 ? ` (${paCost} PA)` : ""}</h3>
             <div style="margin:4px 0;">${tagsHtml}</div>
             <p style="color:#2e7d32;font-weight:bold;margin:4px 0;">Destino Seguro: impacta automáticamente si se cumplen las condiciones.</p>
@@ -1185,13 +1320,79 @@ class WingsActor extends Actor {
       const atkRoll = await new Roll(atkFormula, atkRollData).evaluate();
       if (i === 0) await this.#recordLastRoll(atkDisplayFormula, title);
 
+      const guardResults = [];
+      for (const token of targets) {
+        const targetActor = token.actor;
+        if (!targetActor) continue;
+        const targetTech = targetActor.system.attributes?.technique?.value ?? 0;
+        const guardFormula = `2d6 ${formatSignedTerm(targetTech)}`;
+        const guardRoll = await new Roll(guardFormula).evaluate();
+        const hits = atkRoll.total > guardRoll.total;
+        const heavyHitterGraze = !hits && sys.archetype === "heavyHitter" && (guardRoll.total - atkRoll.total) <= 3;
+        guardResults.push({
+          targetUuid: targetActor.uuid,
+          targetName: targetActor.name,
+          guardTotal: guardRoll.total,
+          guardFormula,
+          guardDice: guardRoll.dice[0]?.results?.map((r) => r.result) || [],
+          hits,
+          heavyHitterGraze
+        });
+      }
+
+      let guardSummaryHtml = "";
+      if (guardResults.length > 0) {
+        const rows = guardResults.map((g) => {
+          const diceTxt = g.guardDice.length ? `[${g.guardDice.join(", ")}]` : "";
+          const statusHtml = g.hits
+            ? `<strong style="color:#16a34a;">CONECTA</strong>`
+            : `<strong style="color:#dc2626;">BLOQUEADO POR GUARDIA</strong>${g.heavyHitterGraze ? ` <em>(Fallo &le;3: Heavy Hitter)</em>` : ""}`;
+          return `<li><strong>${g.targetName}:</strong> Guardia automática <strong>${g.guardTotal}</strong> <code>(${g.guardFormula} ${diceTxt})</code> — ${statusHtml}</li>`;
+        });
+        guardSummaryHtml = `<ul style="font-size:12.5px;margin:4px 0 4px 16px;padding:0;">${rows.join("")}</ul>`;
+      } else {
+        guardSummaryHtml = `<p style="font-size:12px;color:#64748b;margin:4px 0;"><em>Sin objetivo marcado (Target): Guardia automática no evaluada.</em></p>`;
+      }
+
+      const attackPayload = {
+        actorUuid: this.uuid,
+        actionName: hitTitle,
+        dmgFormula,
+        extraMitigation: 0,
+        isIniciador,
+        wasInCombo: false,
+        isRompeguardias,
+        atkTotal: atkRoll.total,
+        guardResults,
+        isFinisherTriggered: false,
+        effectHtml
+      };
+
+      const parryBtnHtml = !isRompeguardias
+        ? `<button type="button" data-wings-chat-action="manualParry" style="padding:5px 8px;background:#eab308;color:#090c12;border:1px solid #fef08a;border-radius:3px;font-weight:bold;cursor:pointer;">Parry (+1d4 | 1 PA)</button>`
+        : `<span style="font-size:11.5px;color:#b45309;font-weight:bold;align-self:center;">Rompeguardias: sin Parry</span>`;
+
+      const grazeBtnHtml = sys.archetype === "heavyHitter"
+        ? `<button type="button" data-wings-chat-action="applyGrazeDamage" style="padding:5px 8px;background:#3a2c22;color:#ffd166;border:1px solid #ffb703;border-radius:3px;font-weight:bold;cursor:pointer;">Fallo &le;3 (${attrs.might.value} sin MT)</button>`
+        : "";
+
+      const buttonsHtml = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+        <button type="button" data-wings-chat-action="rollDamage" style="flex:1;padding:5px 8px;background:#111722;color:#00e5ff;border:1px solid #00e5ff;border-radius:3px;font-weight:bold;cursor:pointer;">
+          Tirar Daño (${dmgFormula})
+        </button>
+        ${parryBtnHtml}
+        ${grazeBtnHtml}
+      </div>`;
+
       const statLabelNote = atkStatLabel ? ` <em>(${atkStatLabel})</em>` : "";
       const msg = await atkRoll.toMessage({
         speaker: ChatMessage.getSpeaker({ actor: this }),
         flags: { "wings-of-relience": { attackPayload } },
         flavor: `<div>
+          ${hitCoverHtml}
           <h3 style="margin:0;">Tirada de Ataque: ${hitTitle}${i === 0 ? ` (${paCost} PA)` : ""}${statLabelNote}</h3>
           <div style="margin:4px 0;">${tagsHtml}</div>
+          ${guardSummaryHtml}
           ${passiveHtml}
           ${effectHtml}
           ${buttonsHtml}
@@ -1239,6 +1440,7 @@ class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       createSpecial: WingsActorSheet.#onCreateSpecial,
       useSpecial: WingsActorSheet.#onUseSpecial,
       editItem: WingsActorSheet.#onEditItem,
+      editSpecialImage: WingsActorSheet.#onEditSpecialImage,
       deleteItem: WingsActorSheet.#onDeleteItem
     }
   };
@@ -1355,6 +1557,7 @@ class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         return {
           id: item.id,
           name: item.name,
+          img: item.img,
           system: item.system,
           effectiveCost,
           discounted: effectiveCost < item.system.paCost
@@ -1452,6 +1655,19 @@ class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onEditItem(event, target) {
     const item = this.document.items.get(target.dataset.itemId);
     if (item?.sheet) item.sheet.render(true);
+  }
+
+  static async #onEditSpecialImage(event, target) {
+    const item = this.document.items.get(target.dataset.itemId);
+    if (!item) return;
+    const FP = foundry.applications?.apps?.FilePicker?.implementation ?? FilePicker;
+    new FP({
+      type: "image",
+      current: item.img,
+      callback: async (path) => {
+        await item.update({ img: path });
+      }
+    }).render(true);
   }
 
   static async #onDeleteItem(event, target) {
@@ -1641,6 +1857,8 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
 
       if (action === "rollDamage") {
         await WingsActor.rollDamageFromMessage(message);
+      } else if (action === "manualParry") {
+        await WingsActor.rollManualParryFromMessage(message);
       } else if (action === "applyDamage") {
         const dmgPayload = message.getFlag("wings-of-relience", "damagePayload");
         if (dmgPayload) await WingsActor.applyDamageToTargets(dmgPayload);
@@ -1653,7 +1871,8 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
           damage: mightVal,
           extraMitigation: 0,
           ignoreMT: true,
-          sourceName: `${atkPayload.actionName} (Fallo <= 3 Heavy Hitter)`
+          sourceName: `${atkPayload.actionName} (Fallo <= 3 Heavy Hitter)`,
+          attackerUuid: atkPayload.actorUuid
         });
       }
     });

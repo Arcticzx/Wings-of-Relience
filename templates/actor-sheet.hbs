@@ -128,8 +128,8 @@
 .wor .wor-gauge-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 5px; }
 .wor .wor-g-label { font: 700 11px/1 var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--silver); }
 .wor .wor-g-label--hp { color: #ff6b86; }
-.wor .wor-g-label--pa { color: var(--cyan); }
-.wor .wor-g-label--conf { color: var(--gold); }
+.wor .wor-g-label--pa { color: #facc15; }
+.wor .wor-g-label--conf { color: #c084fc; }
 
 .wor .wor-g-vals { display: inline-flex; align-items: center; gap: 4px; font: 700 15px/1 var(--display); font-variant-numeric: tabular-nums; }
 .wor .wor-g-input {
@@ -158,20 +158,20 @@
   transition: background .15s, box-shadow .15s;
 }
 .wor .wor-pip--pa.active {
-  background: linear-gradient(180deg, #67f3ff, #00b4d8); border-color: var(--cyan);
-  box-shadow: 0 0 8px rgba(0, 229, 255, 0.55);
+  background: linear-gradient(180deg, #fde047, #eab308); border-color: #facc15;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.55);
 }
 .wor .wor-pip--conf.active {
-  background: linear-gradient(180deg, #ffd166, #f59e0b); border-color: var(--gold);
-  box-shadow: 0 0 8px rgba(255, 183, 3, 0.55);
+  background: linear-gradient(180deg, #c084fc, #9333ea); border-color: #a855f7;
+  box-shadow: 0 0 8px rgba(168, 85, 247, 0.6);
 }
 
 .wor .wor-reset {
   display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; cursor: pointer;
-  border: 1px solid var(--cyan); border-radius: 2px; background: rgba(0, 229, 255, 0.12); color: var(--cyan);
+  border: 1px solid #facc15; border-radius: 2px; background: rgba(250, 204, 21, 0.14); color: #facc15;
   transition: background .15s, color .15s, transform .25s;
 }
-.wor .wor-reset:hover { background: var(--cyan); color: #05080f; transform: rotate(-90deg); }
+.wor .wor-reset:hover { background: #facc15; color: #05080f; transform: rotate(-90deg); }
 
 /* ───────── PESTAÑAS ARCADE ───────── */
 .wor .wor-tabs {
@@ -287,9 +287,10 @@
 .wor .wor-btn:hover { filter: brightness(1.18); box-shadow: 0 0 12px var(--glow, rgba(255,255,255,0.2)); }
 .wor .wor-btn:active { transform: translateY(1px); }
 .wor .wor-btn--guard { --c1: #334155; --c2: #1e293b; --bdr: #64748b; }
-.wor .wor-btn--parry { --c1: #e11d48; --c2: #9f1239; --bdr: #fb7185; --glow: rgba(255, 46, 85, 0.45); }
-.wor .wor-btn--quiebre { --c1: #d97706; --c2: #92400e; --bdr: #fbbf24; --glow: rgba(251, 191, 36, 0.4); }
-.wor .wor-btn--burla { --c1: #059669; --c2: #065f46; --bdr: #34d399; --glow: rgba(16, 185, 129, 0.4); }
+.wor .wor-btn--parry { --c1: #facc15; --c2: #ca8a04; --bdr: #fef08a; --glow: rgba(250, 204, 21, 0.5); color: #090c12; }
+.wor .wor-btn--quiebre { --c1: #ea580c; --c2: #9a3412; --bdr: #fb923c; --glow: rgba(234, 88, 12, 0.45); }
+.wor .wor-btn--burla { --c1: #9333ea; --c2: #581c87; --bdr: #d8b4fe; --glow: rgba(168, 85, 247, 0.5); }
+.wor .wor-btn--create { --c1: #e11d48; --c2: #9f1239; --bdr: #fb7185; --glow: rgba(255, 46, 85, 0.45); }
 .wor .wor-btn--conf { --c1: #7e22ce; --c2: #4c1d95; --bdr: #c084fc; --glow: rgba(168, 85, 247, 0.45); }
 .wor .wor-btn--exec { --c1: #0284c7; --c2: #0c4a6e; --bdr: #38bdf8; --glow: rgba(0, 229, 255, 0.35); margin-top: 8px; }
 .wor .wor-btn--finisher { --c1: #dc2626; --c2: #7f1d1d; --bdr: #f87171; --glow: rgba(255, 46, 85, 0.45); margin-top: 8px; }
@@ -378,6 +379,20 @@
 }
 .wor .wor-iconbtn:hover { background: rgba(0, 229, 255, 0.18); border-color: var(--cyan); }
 .wor .wor-iconbtn--del:hover { background: rgba(255, 46, 85, 0.25); border-color: var(--crimson); color: #fff; }
+
+.wor .wor-special-cover {
+  position: relative; height: 78px; margin-bottom: 8px; overflow: hidden;
+  border: 1px solid var(--line); background: #070a10;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+}
+.wor .wor-special-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wor .wor-cover-edit {
+  position: absolute; right: 5px; bottom: 5px; padding: 2px 7px; cursor: pointer;
+  border: 1px solid var(--cyan); border-radius: 2px;
+  background: rgba(9, 12, 18, 0.85); color: var(--cyan);
+  font: 700 10px/1.2 var(--display); text-transform: uppercase; letter-spacing: .06em;
+}
+.wor .wor-cover-edit:hover { background: var(--cyan); color: #05080f; }
 
 .wor .wor-empty {
   padding: 16px; text-align: center; border: 1px dashed var(--line-bright);
@@ -564,7 +579,7 @@
         </div>
         <div class="wor-defs">
           <button type="button" class="wor-btn wor-btn--guard" data-action="rollGuard">
-            Tirar Guardia (0 PA)
+            Guardia Manual (0 PA)
           </button>
           <button type="button" class="wor-btn wor-btn--parry" data-action="rollParry">
             Parry (+1d4 | 1 PA)
@@ -653,13 +668,17 @@
       <div class="wor-panel">
         <div class="wor-sec-head">
           <h3 class="wor-title">Movimientos Especiales</h3>
-          <button type="button" class="wor-btn wor-btn--parry wor-btn--sm" data-action="createSpecial">+ Nuevo Especial</button>
+          <button type="button" class="wor-btn wor-btn--create wor-btn--sm" data-action="createSpecial">+ Nuevo Especial</button>
         </div>
         {{#if specialMoves.length}}
         <div class="wor-actions">
           {{#each specialMoves}}
           <div class="wor-card wor-card--special">
             <div>
+              <div class="wor-special-cover">
+                <img src="{{img}}" alt="{{name}}"/>
+                <button type="button" class="wor-cover-edit" data-action="editSpecialImage" data-item-id="{{id}}" title="Cambiar portada">Portada</button>
+              </div>
               <div class="wor-card-top">
                 <strong class="wor-card-name"><a data-action="editItem" data-item-id="{{id}}">{{name}}</a></strong>
                 <span class="wor-cost {{#if discounted}}wor-cost--disc{{/if}}">{{effectiveCost}} <small>PA</small></span>
