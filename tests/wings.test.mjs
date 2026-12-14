@@ -111,7 +111,7 @@ const mockPerksPack = {
 };
 
 globalThis.game = {
-  system: { id: "wings-of-relience", version: "1.5.0" },
+  system: { id: "wings-of-relience", version: "0.4.0" },
   user: { isGM: true, targets: new Set() },
   actors: actorRegistry,
   packs: new Map([["wings-of-relience.perks", mockPerksPack]]),
@@ -477,7 +477,7 @@ assert.ok(atkNoAutoGuard.flavor.includes("Guardia automática desactivada"));
 assert.ok(atkNoAutoGuard.flavor.includes("wor-chat-card--attack"));
 await globalThis.game.settings.set("wings-of-relience", "autoGuard", true);
 
-// 10. Reglas jugables activas v1.4.0 (Parada followup, Derribado, Command Grab enfrentado, Condicional, Perks numéricos, Rushdown, Vitalidad)
+// 10. Reglas jugables activas v0.4.0 (Parada followup, Derribado, Command Grab enfrentado, Condicional, Perks numéricos, Rushdown, Vitalidad)
 // 10a. Parada exitosa -> contra-reacción (Lanzamiento / Ataque en Carrera) por 1 PA
 assert.ok(parry1.flavor.includes("parryFollowup"));
 assert.ok(parry1.getFlag("wings-of-relience", "parryPayload")?.defenderUuid === counterDef.uuid);
@@ -589,7 +589,7 @@ assert.equal(vitHero.system.resources.hp.value, 76);
 await WingsActorClass.applyHealingFromMessage(vitMsg); // +8 HP => 84
 assert.equal(vitHero.system.resources.hp.value, 84);
 
-// 11. Compendio y Tienda de Perks (v1.5.0)
+// 11. Compendio y Tienda de Perks (v0.4.0)
 assert.ok(globalThis.wings.compendium);
 assert.ok(globalThis.wings.dataModels.WingsPerkDataModel);
 assert.ok(globalThis.wings.sheets.WingsPerkSheet);
@@ -630,13 +630,13 @@ const noWingBlocked = await storeHero.addPerkFromData(pasoData, { spendWing: tru
 assert.equal(noWingBlocked, null, "No se permite comprar sin Alas suficientes");
 assert.ok(warnings.some((w) => w.includes("Alas suficientes")));
 
-// 12. Estructura de repositorio v1.5.0: manifiesto, idioma, estilos, plantillas sin <style> y 0 emojis
+// 12. Estructura de repositorio v0.4.0: manifiesto, idioma, estilos, plantillas sin <style> y 0 emojis
 const sysJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "system.json"), "utf8"));
 const pkgJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "package.json"), "utf8"));
 const langJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "lang/es.json"), "utf8"));
 
-assert.equal(sysJson.version, "1.5.0");
-assert.equal(pkgJson.version, "1.5.0");
+assert.equal(sysJson.version, "0.4.0");
+assert.equal(pkgJson.version, "0.4.0");
 assert.equal(sysJson.initiative, "0");
 assert.ok(sysJson.documentTypes?.Item?.perk, "system.json debe registrar Item.perk");
 assert.ok(Array.isArray(sysJson.packs) && sysJson.packs.some((p) => p.name === "perks" && p.path === "packs/perks"));
@@ -718,4 +718,4 @@ for (const filePath of filesToAudit) {
   }
 }
 
-console.log("ALL WINGS OF RELIENCE v1.5.0 CHECKS PASSED!");
+console.log("ALL WINGS OF RELIENCE v0.4.0 CHECKS PASSED!");

@@ -17,6 +17,12 @@ Gracias por contribuir a **The Wings of Relience** para **Foundry VTT v14**.
 3. **Sin Emojis ni Estilos Inline en Plantillas**:
    - Las hojas HTML en `templates/` no deben incluir bloques `<style>`, `<form>` anidados ni emojis. Todos los estilos van en `styles/wings.css`.
 
+4. **Versionado (`0.X.Y`)**:
+   - El primer dígito permanece en `0` mientras el sistema esté en desarrollo previo al lanzamiento oficial (`1.0.0`).
+   - El segundo dígito (`0.X.0`) representa versiones mayores (por ejemplo `0.4.0`, `0.10.0`).
+   - El tercer dígito (`0.X.Y`) se reserva para correcciones de bugs, ajustes o extras menores dentro de esa versión (por ejemplo `0.4.1`, `0.9.2` -> `0.9.3`).
+   - No incrementar la versión por cada commit intermedio que forme parte de la misma actualización.
+
 ## Verificación antes de hacer PR / Push
 
 Ejecuta la suite de pruebas en Node.js:
