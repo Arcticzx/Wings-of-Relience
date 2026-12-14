@@ -1,3 +1,5 @@
+import { renderChatCard } from "../chat.mjs";
+
 /**
  * Registra los hooks de rondas y turnos de combate (recarga de PA y reinicio de combos).
  */
@@ -16,6 +18,18 @@ export function registerCombatHooks() {
           "system.combat.cancelNextFinisher": false,
           "system.combat.sprintBonus": 0,
           "system.combat.parriesThisRound": 0
+        });
+      }
+
+      if (typeof ChatMessage?.create === "function") {
+        const roundLabel = combat.round ?? updateData.round ?? "";
+        await ChatMessage.create({
+          content: renderChatCard({
+            title: `Ronda ${roundLabel}`,
+            subtitle: "Recarga de PA",
+            tone: "round",
+            bodyHtml: "<p>PA recargados al máximo para todos los combatientes y contadores de combo reiniciados. Determinen el orden de acción de su bando.</p>"
+          })
         });
       }
       return;

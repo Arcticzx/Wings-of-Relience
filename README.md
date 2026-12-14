@@ -5,7 +5,7 @@ Sistema de rol táctico estilo **Beat'em up / Fighting Games** ambientado en el 
 ## Instalación en Foundry VTT
 
 ### Desde Manifest URL (recomendado)
-1. En Foundry VTT ve a **Game Systems → Install System**.
+1. En Foundry VTT ve a **Game Systems -> Install System**.
 2. Pega la siguiente URL en **Manifest URL**:
    ```text
    https://raw.githubusercontent.com/Arcticzx/Wings-of-Relience/main/system.json
@@ -30,17 +30,20 @@ Wings-of-Relience/
 ├── .github/workflows/      # CI de validación automática y generación de Releases
 ├── lang/                   # Localización (es.json)
 ├── module/
-│   ├── config.mjs          # WINGS_CONFIG: todas las fórmulas, tablas y reglas centralizadas
+│   ├── config.mjs          # WINGS_CONFIG y estados tácticos
 │   ├── helpers.mjs         # Utilidades compartidas (balanceo, dados de arquetipo, perks)
-│   ├── data/               # TypeDataModel de Actores e Ítems
-│   ├── documents/          # Lógica de combate, tiradas y recursos (WingsActor)
-│   ├── sheets/             # Hojas ApplicationV2 (ActorSheetV2 e ItemSheetV2)
-│   └── hooks/              # Hooks de combate (rondas) y chat interactivo
+│   ├── chat.mjs            # Constructores de tarjetas de chat tácticas (.wor-chat-card)
+│   ├── settings.mjs        # Ajustes globales de mundo en Foundry VTT
+│   ├── data/               # TypeDataModel de Actores e Ítems (_module.mjs)
+│   ├── documents/          # WingsActor y WingsCombat (_module.mjs)
+│   ├── sheets/             # Hojas ApplicationV2: ActorSheetV2 e ItemSheetV2 (_module.mjs)
+│   └── hooks/              # Hooks de combate, chat HTML y macros Hotbar (_module.mjs)
 ├── styles/                 # Hoja de estilos global (wings.css)
 ├── templates/              # Plantillas Handlebars separadas por tipo de documento
 ├── tests/                  # Suite de pruebas unitarias en Node.js
+├── CONTRIBUTING.md         # Guía técnica de contribución
 ├── system.json             # Manifiesto oficial para Foundry VTT v14
-└── wings.mjs               # Punto de entrada ES Module del sistema
+└── wings.mjs               # Punto de entrada ES Module y namespace globalThis.wings
 ```
 
 ## Desarrollo y Pruebas
@@ -49,6 +52,12 @@ Requiere Node.js 20+ únicamente para ejecutar las pruebas automatizadas (Foundr
 
 ```bash
 npm test
+```
+
+En Windows con restricción de scripts PowerShell también puedes ejecutar directamente:
+
+```bash
+node tests/wings.test.mjs
 ```
 
 ## Licencia

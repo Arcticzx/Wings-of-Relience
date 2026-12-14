@@ -55,12 +55,17 @@ globalThis.foundry = {
   }
 };
 
-globalThis.CONFIG = { Actor: {}, Item: {} };
+const hotbarCallbacks = [];
+const settingsStore = new Map();
+const settingsMeta = new Map();
+
+globalThis.CONFIG = { Actor: {}, Item: {}, Combat: {}, statusEffects: [] };
 globalThis.Hooks = {
   once(ev, cb) { if (ev === "init") initCallbacks.push(cb); },
   on(ev, cb) {
     if (ev === "updateCombat") combatCallbacks.push(cb);
     if (ev === "renderChatMessageHTML") chatRenderCallbacks.push(cb);
+    if (ev === "hotbarDrop") hotbarCallbacks.push(cb);
   }
 };
 globalThis.ui = { notifications: { warn: (msg) => warnings.push(msg) } };
@@ -81,7 +86,7 @@ class MockChatMessage {
 }
 
 globalThis.ChatMessage = {
-  getSpeaker: ({ actor }) => ({ alias: actor.name }),
+  getSpeaker: ({ actor } = {}) => ({ alias: actor?.name || "" }),
   create: async (data) => {
     const msg = new MockChatMessage({ type: "create", ...data });
     chatLog.push(msg);
@@ -90,8 +95,23 @@ globalThis.ChatMessage = {
 };
 
 globalThis.game = {
+  system: { id: "wings-of-relience", version: "1.3.0" },
   user: { isGM: true, targets: new Set() },
-  actors: actorRegistry
+  actors: actorRegistry,
+  settings: {
+    settings: settingsMeta,
+    register(ns, key, cfg) {
+      const fullKey = `${ns}.${key}`;
+      settingsMeta.set(fullKey, cfg);
+      if (!settingsStore.has(fullKey)) settingsStore.set(fullKey, cfg.default);
+    },
+    get(ns, key) {
+      return settingsStore.get(`${ns}.${key}`);
+    },
+    async set(ns, key, val) {
+      settingsStore.set(`${ns}.${key}`, val);
+    }
+  }
 };
 globalThis.canvas = { tokens: { controlled: [] } };
 globalThis.fromUuid = async (uuid) => actorRegistry.get(uuid) || null;
@@ -159,10 +179,21 @@ function applyDotUpdate(obj, flat) {
 }
 
 globalThis.Item = class Item {};
+globalThis.Combat = class Combat {
+  constructor(data = {}) {
+    Object.assign(this, data);
+    this.updatedCombatants = [];
+  }
+  async rollInitiative() { return this; }
+  async updateEmbeddedDocuments(type, updates) {
+    this.updatedCombatants.push({ type, updates });
+  }
+};
 globalThis.Actor = class Actor {
   constructor(data) {
     Object.assign(this, data);
     this.items = new Map();
+    this.statuses = new Set();
     this.isOwner = true;
     this.uuid = `Actor.${data.name}`;
     actorRegistry.set(this.uuid, this);
@@ -170,6 +201,11 @@ globalThis.Actor = class Actor {
   async update(flat) {
     applyDotUpdate(this, flat);
     if (this.system.prepareDerivedData) this.system.prepareDerivedData();
+  }
+  async toggleStatusEffect(id, { active } = {}) {
+    if (active) this.statuses.add(id);
+    else this.statuses.delete(id);
+    return active ?? this.statuses.has(id);
   }
 };
 
@@ -345,24 +381,62 @@ const rupHero = makeActor("RupHero", "shoto", {}, {
 await rupHero.useRuptureMove(0);
 assert.equal(rupHero.system.resources.confidence.value, 1);
 
-await combatCallbacks[0]({ combatants: [{ actor: attacker }, { actor: counterDef }] }, { round: 2 });
+await combatCallbacks[0]({ round: 2, combatants: [{ actor: attacker }, { actor: counterDef }] }, { round: 2 });
 assert.equal(attacker.system.resources.pa.value, 8);
 assert.equal(counterDef.system.resources.pa.value, 8);
 assert.equal(counterDef.system.combat.parriesThisRound, 0);
 assert.equal(attacker.system.resources.confidence.value, 2);
+assert.ok(counterDef.statuses.has("inconsciente"), "Reducir a 0 HP debe activar estado inconsciente");
+assert.ok(chatLog.at(-1).content.includes("Ronda 2"), "Cambio de ronda debe anunciar en el chat");
+assert.ok(chatLog.at(-1).content.includes("wor-chat-card--round"));
 
-// 9. Estructura de repositorio v1.2.0: manifiesto, idioma, estilos, plantillas sin <style> y 0 emojis
+// 9. Arquitectura inspirada en dnd5e (globalThis.wings, settings, WingsCombat, statusEffects, hotbar, cards)
+assert.ok(globalThis.wings?.config === WINGS_CONFIG);
+assert.ok(globalThis.game.wings === globalThis.wings);
+assert.ok(globalThis.CONFIG.WINGS === WINGS_CONFIG);
+assert.ok(mod.WINGS_CONFIG === WINGS_CONFIG);
+assert.equal(hotbarCallbacks.length, 1);
+
+for (const settingKey of ["autoGuard", "defeatConfidenceReward", "sideBasedCombat"]) {
+  assert.ok(settingsMeta.has(`wings-of-relience.${settingKey}`), `Falta setting ${settingKey}`);
+}
+for (const statusId of ["derribado", "enCombo", "aturdido", "inconsciente"]) {
+  assert.ok(globalThis.CONFIG.statusEffects.some((s) => s.id === statusId), `Falta statusEffect ${statusId}`);
+}
+
+const mockCombat = new globalThis.CONFIG.Combat.documentClass({
+  combatants: new Map([
+    ["c1", { id: "c1", actor: { type: "character" } }],
+    ["c2", { id: "c2", actor: { type: "npc" } }]
+  ])
+});
+await mockCombat.rollAll();
+assert.deepEqual(mockCombat.updatedCombatants[0].updates, [
+  { _id: "c1", initiative: 2 },
+  { _id: "c2", initiative: 1 }
+]);
+
+// Verificar setting autoGuard = false desactiva tirada automática de guardia
+await globalThis.game.settings.set("wings-of-relience", "autoGuard", false);
+const atkNoAutoGuard = await attacker.useUniversalAction("ligero");
+assert.ok(atkNoAutoGuard.flavor.includes("Guardia automática desactivada"));
+assert.ok(atkNoAutoGuard.flavor.includes("wor-chat-card--attack"));
+await globalThis.game.settings.set("wings-of-relience", "autoGuard", true);
+
+// 10. Estructura de repositorio v1.3.0: manifiesto, idioma, estilos, plantillas sin <style> y 0 emojis
 const sysJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "system.json"), "utf8"));
 const pkgJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "package.json"), "utf8"));
 const langJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "lang/es.json"), "utf8"));
 
-assert.equal(sysJson.version, "1.2.0");
-assert.equal(pkgJson.version, "1.2.0");
+assert.equal(sysJson.version, "1.3.0");
+assert.equal(pkgJson.version, "1.3.0");
 assert.equal(sysJson.initiative, "0");
 assert.ok(Array.isArray(sysJson.styles) && sysJson.styles.includes("styles/wings.css"));
 assert.ok(Array.isArray(sysJson.languages) && sysJson.languages.some((l) => l.path === "lang/es.json"));
 assert.ok(langJson?.TYPES?.Actor?.character);
 assert.ok(langJson?.TYPES?.Item?.specialMove);
+assert.ok(langJson?.WINGS?.Status?.Derribado);
+assert.ok(langJson?.WINGS?.Settings?.AutoGuard?.Name);
 
 assert.ok(!fs.existsSync(path.join(sysRoot, "templates/actor-sheet.hbs")), "Legacy actor-sheet.hbs debe haberse movido");
 assert.ok(!fs.existsSync(path.join(sysRoot, "templates/special-move-sheet.hbs")), "Legacy special-move-sheet.hbs debe haberse movido");
@@ -378,7 +452,7 @@ for (const expected of ['data-action="editImage"', 'data-field="img"', "system.c
 }
 
 const cssContent = fs.readFileSync(path.join(sysRoot, "styles/wings.css"), "utf8");
-for (const expected of [".application.wings.sheet .window-content", ".wor-sheet", ".wor-item-sheet", "#eab308", "#7e22ce"]) {
+for (const expected of [".application.wings.sheet .window-content", ".wor-sheet", ".wor-item-sheet", ".wor-chat-card", "#eab308", "#7e22ce"]) {
   assert.ok(cssContent.includes(expected), `styles/wings.css falta ${expected}`);
 }
 
@@ -399,6 +473,9 @@ const filesToAudit = [
   path.join(sysRoot, "system.json"),
   path.join(sysRoot, "package.json"),
   path.join(sysRoot, "wings.mjs"),
+  path.join(sysRoot, "README.md"),
+  path.join(sysRoot, "CHANGELOG.md"),
+  path.join(sysRoot, "CONTRIBUTING.md"),
   path.join(sysRoot, "lang/es.json"),
   path.join(sysRoot, "styles/wings.css"),
   ...collectFiles(path.join(sysRoot, "module"), [".mjs"]),
@@ -417,4 +494,4 @@ for (const filePath of filesToAudit) {
   }
 }
 
-console.log("ALL WINGS OF RELIENCE v1.2.0 CHECKS PASSED!");
+console.log("ALL WINGS OF RELIENCE v1.3.0 CHECKS PASSED!");

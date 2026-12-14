@@ -2,6 +2,17 @@
 
 Todos los cambios relevantes de **The Wings of Relience** se documentan en este archivo.
 
+## [1.3.0] - 2026-12-14
+### Arquitectura Oficial Foundry V14 (inspirada en `dnd5e`)
+- Añadidos archivos índice (`_module.mjs`) en `module/data/`, `module/documents/`, `module/sheets/` y `module/hooks/`, exponiendo la API pública en `globalThis.wings`, `game.wings` y `CONFIG.WINGS`.
+- Añadido `module/settings.mjs` con tres ajustes configurables de mundo: Guardia Automática (`autoGuard`), Confianza por Derrotar a 0 HP (`defeatConfidenceReward`) y Combate por Bandos (`sideBasedCombat`).
+- Añadido `WingsCombat` (`module/documents/combat.mjs`) para combate por bandos sin tiradas de iniciativa (prioridad `2` Jugadores, `1` Enemigos) y anuncio en chat al iniciar nueva ronda.
+- Añadidos `statusEffects` tácticos (`derribado`, `enCombo`, `aturdido`, `guardia`, `provocado`, `inconsciente`) con marcado automático de inconsciente al llegar a `0 HP`.
+- Añadido `module/chat.mjs` y clases `.wor-chat-card` en `styles/wings.css` para tarjetas de chat tácticas unificadas.
+- Añadido soporte de macros y arrastrar/soltar Movimientos Especiales a la Hotbar en `module/hooks/hotbar.mjs`.
+- Añadido `prototypeToken` predeterminado (`actorLink: true`, barras HP/PA) en `_preCreate` para nuevos personajes.
+- Añadido `CONTRIBUTING.md`.
+
 ## [1.2.0] - 2026-12-14
 ### Arquitectura y Repositorio
 - Reestructuración modular del código en `module/` (`config.mjs`, `helpers.mjs`, `data/`, `documents/`, `sheets/`, `hooks/`) manteniendo carga nativa ES Modules en Foundry V14 sin bundlers.

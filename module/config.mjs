@@ -416,5 +416,14 @@ export const WINGS_CONFIG = {
     vigor: { label: "Vigor", category: "Vitalidad", points: 1, description: "Al acertar, otorga curación al usuario igual al valor base + potencia." },
     sanador: { label: "Sanador", category: "Vitalidad", points: 2, description: "Otorga curación a otros personajes igual al valor base + potencia." },
     desgastante: { label: "Desgastante", category: "Vitalidad", points: -2, description: "Te quita HP igual a la mitad del valor base." }
-  }
+  },
+
+  statusEffects: [
+    { id: "derribado", name: "WINGS.Status.Derribado", img: "icons/svg/falling.svg" },
+    { id: "enCombo", name: "WINGS.Status.EnCombo", img: "icons/svg/combat.svg" },
+    { id: "aturdido", name: "WINGS.Status.Aturdido", img: "icons/svg/daze.svg" },
+    { id: "guardia", name: "WINGS.Status.Guardia", img: "icons/svg/shield.svg" },
+    { id: "provocado", name: "WINGS.Status.Provocado", img: "icons/svg/terror.svg" },
+    { id: "inconsciente", name: "WINGS.Status.Inconsciente", img: "icons/svg/unconscious.svg" }
+  ]
 };

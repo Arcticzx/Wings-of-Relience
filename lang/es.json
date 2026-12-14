@@ -22,6 +22,28 @@
     "Sheets": {
       "Actor": "Hoja de Personaje (Wings of Relience)",
       "SpecialMove": "Movimiento Especial (Wings of Relience)"
+    },
+    "Status": {
+      "Derribado": "Derribado",
+      "EnCombo": "En Combo",
+      "Aturdido": "Aturdido",
+      "Guardia": "En Guardia",
+      "Provocado": "Provocado",
+      "Inconsciente": "Inconsciente (0 HP)"
+    },
+    "Settings": {
+      "AutoGuard": {
+        "Name": "Guardia Automática",
+        "Hint": "Tira automáticamente 2d6 + Técnica para los objetivos marcados (Target) al realizar un ataque."
+      },
+      "DefeatConfidence": {
+        "Name": "Confianza por Derrotar (0 HP)",
+        "Hint": "Otorga automáticamente +2 de Confianza al atacante cuando reduce a un enemigo a 0 HP."
+      },
+      "SideBasedCombat": {
+        "Name": "Combate por Bandos (Sin Iniciativa)",
+        "Hint": "Asigna prioridad fija por bando (2 Jugadores, 1 Enemigos) sin tirar dados de iniciativa."
+      }
     }
   }
 }
