@@ -83,7 +83,7 @@ export function countPerk(perks, key) {
  * Evalúa puntaje, categoría efectiva, costo de PA, daño base y advertencias de compatibilidad
  * para un Movimiento Especial.
  */
-export function evaluateSpecialMoveBalance(moveType, category, propertyKeys, isProjectile = false) {
+export function evaluateSpecialMoveBalance(moveType, category, propertyKeys, isProjectile = false, isConditional = false) {
   const rules = WINGS_CONFIG.specialMoveBalanceRules;
   const propMap = WINGS_CONFIG.specialMoveProperties;
   const effectiveCategory = (category === "contacto" && isProjectile) ? "proyectil" : (category || "contacto");
@@ -163,10 +163,34 @@ export function evaluateSpecialMoveBalance(moveType, category, propertyKeys, isP
     warnings.push("'Radio' y 'Radio personal' requieren una propiedad de Rango.");
   }
 
+  const conditionalNotes = [];
+  if (effectiveCategory === "agarre" && isInofensivo) {
+    conditionalNotes.push("Inofensivo (Command Grab): solo válido si el agarre produce un efecto sin daño, como desplazar o derribar.");
+  }
+  if (validKeys.includes("defensaAbsoluta")) {
+    conditionalNotes.push("Defensa absoluta: especifica en la descripción qué fuentes de daño evita (ataques universales, proyectiles, etc.).");
+  }
+  if (effectiveCategory === "agarre" && validKeys.includes("encadenable")) {
+    conditionalNotes.push("Encadenable (Command Grab): solo puedes encadenarlo con otro Command Grab que tenga la propiedad Rematador.");
+  }
+  if (validKeys.includes("destinoSeguro")) {
+    conditionalNotes.push("Destino seguro: especifica las condiciones bajo las cuales el ataque impacta automáticamente.");
+  }
+  if ((effectiveCategory === "agarre" || effectiveCategory === "contraataque") && (validKeys.includes("dobleGolpe") || validKeys.includes("triAtaque"))) {
+    conditionalNotes.push("Doble Golpe / Tri-ataque: cada ejecución debe respetar las reglas de defensa y resolución de su categoría.");
+  }
+  if (effectiveCategory === "contraataque" && validKeys.includes("rompeguardias")) {
+    conditionalNotes.push("Rompeguardias (Contraataque): solo aplicable si el movimiento se defiende con Guardia.");
+  }
+  if ((effectiveCategory === "contacto" || effectiveCategory === "contraataque") && hasAreaProp) {
+    conditionalNotes.push("Área / Rango: justifica narrativamente cómo se manifiesta el área o alcance en esta categoría.");
+  }
+
   const computedTags = [];
   const typeTag = WINGS_CONFIG.specialMoveTypes[moveType]?.tag;
   const catLabel = WINGS_CONFIG.specialMoveCategories[effectiveCategory]?.label;
   if (typeTag) computedTags.push(typeTag);
+  if (isConditional) computedTags.push("Condicional");
   if (catLabel) computedTags.push(catLabel);
   if (validKeys.includes("iniciativa")) computedTags.push("Iniciador");
   if (validKeys.includes("encadenable")) computedTags.push("Combo");
@@ -192,6 +216,7 @@ export function evaluateSpecialMoveBalance(moveType, category, propertyKeys, isP
     isMultiple,
     isInofensivo,
     warnings,
+    conditionalNotes,
     computedTags
   };
 }

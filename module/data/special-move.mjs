@@ -21,6 +21,7 @@ export class WingsSpecialMoveDataModel extends TypeDataModel {
         choices: Object.keys(WINGS_CONFIG.specialMoveCategories)
       }),
       trigger: new StringField({ initial: "" }),
+      isConditional: new BooleanField({ initial: false }),
       isProjectile: new BooleanField({ initial: false }),
       properties: new ArrayField(new StringField({ blank: false }), { initial: [] }),
       paCost: new NumberField({ required: true, integer: true, min: 0, initial: 2 }),
@@ -31,7 +32,13 @@ export class WingsSpecialMoveDataModel extends TypeDataModel {
   }
 
   prepareDerivedData() {
-    const evalResult = evaluateSpecialMoveBalance(this.moveType, this.category, this.properties, this.isProjectile);
+    const evalResult = evaluateSpecialMoveBalance(
+      this.moveType,
+      this.category,
+      this.properties,
+      this.isProjectile,
+      this.isConditional
+    );
     this.effectiveCategory = evalResult.effectiveCategory;
     this.paCost = evalResult.paCost;
     this.damageBase = evalResult.damageBase;
@@ -43,6 +50,7 @@ export class WingsSpecialMoveDataModel extends TypeDataModel {
     this.computedTags = evalResult.computedTags;
     this.tags = evalResult.computedTags.join(" · ");
     this.validationWarnings = evalResult.warnings;
+    this.conditionalNotes = evalResult.conditionalNotes;
     this.balance = {
       ...evalResult.tier,
       rawPoints: evalResult.rawPoints,

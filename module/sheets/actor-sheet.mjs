@@ -229,6 +229,7 @@ export class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (data.system?.combat && "inCombo" in data.system.combat && !data.system.combat.inCombo) {
       data.system.combat.comboHits = 0;
       data.system.combat.cancelNextFinisher = false;
+      data.system.combat.lastComboActionKey = "";
     }
 
     if (data.system?.archetype !== undefined && data.system.archetype !== this.document.system.archetype) {
@@ -311,6 +312,7 @@ export class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       "system.combat.inCombo": false,
       "system.combat.comboHits": 0,
       "system.combat.cancelNextFinisher": false,
+      "system.combat.lastComboActionKey": "",
       "system.combat.sprintBonus": 0,
       "system.combat.parriesThisRound": 0
     });

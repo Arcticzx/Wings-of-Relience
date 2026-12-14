@@ -714,3 +714,35 @@
   color: #fef3c7;
   border: 1px solid #d97706;
 }
+
+/* ============================================================================
+ * CONDICIONALES Y BOTONES EXTRA EN CHAT (v1.4.0)
+ * ============================================================================ */
+.wor-item-sheet .wor-cond-note {
+  padding: 8px 10px;
+  background: #eff6ff;
+  border: 1px solid #3b82f6;
+  border-radius: 3px;
+  color: #1e3a8a;
+  font-size: 12px;
+  font-weight: 500;
+}
+.wor-item-sheet .wor-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+.wor-chat-btn--followup {
+  background: #0f766e;
+  color: #ffffff;
+  border: 1px solid #0d9488;
+}
+.wor-chat-btn--heal {
+  background: #15803d;
+  color: #ffffff;
+  border: 1px solid #16a34a;
+}

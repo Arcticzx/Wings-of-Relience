@@ -1,6 +1,6 @@
 {
   "name": "wings-of-relience",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "type": "module",
   "description": "Sistema de rol táctico estilo Beat'em up y Fighting Games para Foundry VTT v14.",

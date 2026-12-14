@@ -423,13 +423,125 @@ assert.ok(atkNoAutoGuard.flavor.includes("Guardia automática desactivada"));
 assert.ok(atkNoAutoGuard.flavor.includes("wor-chat-card--attack"));
 await globalThis.game.settings.set("wings-of-relience", "autoGuard", true);
 
-// 10. Estructura de repositorio v1.3.0: manifiesto, idioma, estilos, plantillas sin <style> y 0 emojis
+// 10. Reglas jugables activas v1.4.0 (Parada followup, Derribado, Command Grab enfrentado, Condicional, Perks numéricos, Rushdown, Vitalidad)
+// 10a. Parada exitosa -> contra-reacción (Lanzamiento / Ataque en Carrera) por 1 PA
+assert.ok(parry1.flavor.includes("parryFollowup"));
+assert.ok(parry1.getFlag("wings-of-relience", "parryPayload")?.defenderUuid === counterDef.uuid);
+const defPaBeforeFollowup = counterDef.system.resources.pa.value;
+const followupMsg = await WingsActorClass.useParryFollowupFromMessage(parry1, "carrera");
+assert.equal(counterDef.system.resources.pa.value, defPaBeforeFollowup - 1, "Contra-reacción de Parada debe costar 1 PA");
+assert.ok(followupMsg.flavor.includes("Contra-reacción de Parada"));
+
+// 10b. Estado derribado: Lanzamiento lo aplica, bloquea repetirlo en objetivo ya derribado, Patear el suelo lo exige
+const proneTarget = makeActor("ProneTarget", "shoto", { technique: 1, will: 2 });
+const proneAttacker = makeActor("ProneAttacker", "grappler", { might: 4, technique: 3 });
+globalThis.game.user.targets = new Set([{ actor: proneTarget }]);
+const throwMsg = await proneAttacker.useUniversalAction("lanzamiento");
+const throwDmg = await WingsActorClass.rollDamageFromMessage(throwMsg);
+await WingsActorClass.applyDamageToTargets(throwDmg.getFlag("wings-of-relience", "damagePayload"));
+assert.ok(proneTarget.statuses.has("derribado"), "Lanzamiento debe aplicar estado derribado");
+
+warnings.length = 0;
+const blockedThrow = await proneAttacker.useUniversalAction("lanzamiento");
+assert.equal(blockedThrow, undefined, "Lanzamiento debe bloquearse contra objetivo ya derribado");
+assert.ok(warnings.some((w) => w.includes("Derribado")));
+
+const smStomp = new SpecialModel({ moveType: "inmediato", category: "contacto", properties: ["patearSuelo"] });
+smStomp.prepareDerivedData();
+proneAttacker.items.set("stomp", { id: "stomp", name: "Pisotón", img: "", type: "specialMove", system: smStomp });
+const stompOk = await proneAttacker.useSpecialMove("stomp");
+assert.ok(stompOk, "Patear el suelo debe permitirse contra objetivo derribado");
+await proneTarget.toggleStatusEffect("derribado", { active: false });
+warnings.length = 0;
+const stompBlocked = await proneAttacker.useSpecialMove("stomp");
+assert.equal(stompBlocked, undefined, "Patear el suelo debe bloquearse si objetivo no está derribado");
+assert.ok(warnings.some((w) => w.includes("Derribado")));
+
+// 10c. Tirada enfrentada Command Grab (Agarre)
+assert.ok(grabMsg.flavor.includes("resistGrab"));
+globalThis.canvas.tokens.controlled = [{ actor: proneTarget }];
+const grabDefRoll = await WingsActorClass.rollGrabDefenseFromMessage(grabMsg, "agility");
+assert.ok(grabDefRoll.flavor.includes("Tirada Enfrentada"));
+assert.ok(grabDefRoll.flavor.includes("AGARRE"));
+globalThis.canvas.tokens.controlled = [];
+
+// 10d. Subcategoría Condicional + notas de Tabla 2/3
+const smCond = new SpecialModel({
+  moveType: "inmediato",
+  category: "agarre",
+  isConditional: true,
+  properties: ["inofensivo", "encadenable"]
+});
+smCond.prepareDerivedData();
+assert.ok(smCond.computedTags.includes("Condicional"));
+assert.ok(smCond.conditionalNotes.some((n) => n.includes("Inofensivo (Command Grab)")));
+assert.ok(smCond.conditionalNotes.some((n) => n.includes("Encadenable (Command Grab)")));
+
+// 10e. Perks numéricos activos y Rushdown (+2 tras combo)
+const activePerkHero = makeActor("ActivePerkHero", "zooner", { agility: 3, technique: 3 }, {
+  perks: ["zooner_potencia", "zooner_trayectoria"]
+});
+const smProjPerk = new SpecialModel({ moveType: "inmediato", category: "proyectil", properties: ["rango5"] });
+smProjPerk.prepareDerivedData(); // +1 -> Fuerte (24)
+activePerkHero.items.set("p1", { id: "p1", name: "Disparo Platino", img: "", type: "specialMove", system: smProjPerk });
+const projPerkMsg = await activePerkHero.useSpecialMove("p1");
+assert.equal(projPerkMsg.getFlag("wings-of-relience", "attackPayload").dmgFormula, "29", "Potencia añade +5 a Proyectiles");
+assert.ok(projPerkMsg.flavor.includes("Trayectoria impredecible"), "Trayectoria impredecible suprime Parada");
+
+const counterPerkHero = makeActor("CounterPerkHero", "counter", { technique: 3 }, {
+  perks: ["cnt_contraofensiva", "cnt_tortuga"]
+});
+const smCntPerk = new SpecialModel({ moveType: "reactivo", category: "contraataque", properties: ["contragolpe"] });
+smCntPerk.prepareDerivedData(); // +2 -> Fuerte (24)
+counterPerkHero.items.set("c2", { id: "c2", name: "Contra Letal", img: "", type: "specialMove", system: smCntPerk });
+forcedRollValue = 1;
+const cntPerkMsg = await counterPerkHero.useSpecialMove("c2");
+forcedRollValue = null;
+assert.equal(counterPerkHero.system.resources.confidence.value, 1, "La Tortuga otorga +1 Confianza al activar Contraataque");
+assert.equal(cntPerkMsg.getFlag("wings-of-relience", "attackPayload").dmgFormula, "29", "Contraofensiva añade +5 a Contraataques");
+
+const heavyHero = makeActor("HeavyHero", "heavyHitter", { might: 5, technique: 5 }, {
+  perks: ["heavy_demoledores"]
+});
+const weakTarget = makeActor("WeakTarget", "shoto", { technique: 0, will: 2 });
+globalThis.game.user.targets = new Set([{ actor: weakTarget }]);
+const heavyHitMsg = await heavyHero.useUniversalAction("medio"); // 2d6+5 (12) vs Guard 2d6+0 (7) -> diff 5 >= 4!
+assert.equal(heavyHitMsg.getFlag("wings-of-relience", "attackPayload").demoledoresBonus, 4);
+const heavyDmgMsg = await WingsActorClass.rollDamageFromMessage(heavyHitMsg);
+assert.ok(heavyDmgMsg.flavor.includes("Golpes Demoledores"), "Golpes Demoledores suma +4 daño cuando supera por 4+");
+
+const rushHero = makeActor("RushHero", "rushdown", { agility: 4, technique: 3, might: 2 }, {
+  perks: ["rush_expertoCombos"]
+});
+await rushHero.update({ "system.combat.inCombo": true, "system.combat.comboHits": 3 });
+const finComboMsg = await rushHero.useUniversalAction("pesado"); // hit 4 finisher -> +6 base + 6 experto = +12!
+assert.ok(finComboMsg.content.includes("Experto en combos"));
+assert.equal(rushHero.system.combat.rushdownBonusReady, true, "Rushdown prepara +2 tras cerrar combo");
+const rushNextAtk = await rushHero.useUniversalAction("medio");
+assert.ok(rushNextAtk.flavor.includes("Pasiva Rushdown (+2"), "Rushdown aplica +2 al siguiente ataque");
+assert.equal(rushHero.system.combat.rushdownBonusReady, false);
+
+// 10f. Vitalidad interactiva (Vigor + Desgastante)
+const vitHero = makeActor("VitHero", "shoto", { technique: 3, will: 2 });
+await vitHero.update({ "system.resources.hp.value": 80 });
+const smVit = new SpecialModel({ moveType: "inmediato", category: "contacto", properties: ["inofensivo", "vigor", "desgastante"] });
+smVit.prepareDerivedData(); // -3 + 1 - 2 = -4 -> clamp -3 Veloz (8)
+vitHero.items.set("v1", { id: "v1", name: "Aliento Vital", img: "", type: "specialMove", system: smVit });
+const vitMsg = await vitHero.useSpecialMove("v1");
+assert.ok(vitMsg.content.includes("applyHealing"));
+assert.ok(vitMsg.content.includes("applySelfCost"));
+await WingsActorClass.applySelfCostFromMessage(vitMsg); // -4 HP => 76
+assert.equal(vitHero.system.resources.hp.value, 76);
+await WingsActorClass.applyHealingFromMessage(vitMsg); // +8 HP => 84
+assert.equal(vitHero.system.resources.hp.value, 84);
+
+// 11. Estructura de repositorio v1.4.0: manifiesto, idioma, estilos, plantillas sin <style> y 0 emojis
 const sysJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "system.json"), "utf8"));
 const pkgJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "package.json"), "utf8"));
 const langJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "lang/es.json"), "utf8"));
 
-assert.equal(sysJson.version, "1.3.0");
-assert.equal(pkgJson.version, "1.3.0");
+assert.equal(sysJson.version, "1.4.0");
+assert.equal(pkgJson.version, "1.4.0");
 assert.equal(sysJson.initiative, "0");
 assert.ok(Array.isArray(sysJson.styles) && sysJson.styles.includes("styles/wings.css"));
 assert.ok(Array.isArray(sysJson.languages) && sysJson.languages.some((l) => l.path === "lang/es.json"));
@@ -447,12 +559,12 @@ for (const expected of ['data-tab="character"', 'data-tab="actions"', 'data-tab=
 }
 
 const smTpl = fs.readFileSync(path.join(sysRoot, "templates/item/special-move-sheet.hbs"), "utf8");
-for (const expected of ['data-action="editImage"', 'data-field="img"', "system.category", "{{attribute}}"]) {
+for (const expected of ['data-action="editImage"', 'data-field="img"', "system.category", "system.isConditional", "system.conditionalNotes", "{{attribute}}"]) {
   assert.ok(smTpl.includes(expected), `templates/item/special-move-sheet.hbs falta ${expected}`);
 }
 
 const cssContent = fs.readFileSync(path.join(sysRoot, "styles/wings.css"), "utf8");
-for (const expected of [".application.wings.sheet .window-content", ".wor-sheet", ".wor-item-sheet", ".wor-chat-card", "#eab308", "#7e22ce"]) {
+for (const expected of [".application.wings.sheet .window-content", ".wor-sheet", ".wor-item-sheet", ".wor-chat-card", ".wor-cond-note", ".wor-chat-btn--followup", "#eab308", "#7e22ce"]) {
   assert.ok(cssContent.includes(expected), `styles/wings.css falta ${expected}`);
 }
 
@@ -494,4 +606,4 @@ for (const filePath of filesToAudit) {
   }
 }
 
-console.log("ALL WINGS OF RELIENCE v1.3.0 CHECKS PASSED!");
+console.log("ALL WINGS OF RELIENCE v1.4.0 CHECKS PASSED!");

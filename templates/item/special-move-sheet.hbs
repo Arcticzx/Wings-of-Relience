@@ -61,6 +61,14 @@
     </div>
     {{/if}}
 
+    {{#if system.conditionalNotes.length}}
+    <div class="wor-cond-note">
+      {{#each system.conditionalNotes}}
+      <div>CONDICIÓN: {{this}}</div>
+      {{/each}}
+    </div>
+    {{/if}}
+
     <!-- TIPO Y CATEGORÍA -->
     <section class="wor-sec">
       <h3 class="wor-sec-title">Tipo de Acción y Categoría</h3>
@@ -83,6 +91,12 @@
         </div>
         <div class="wor-full">
           <p class="wor-hint">{{activeCategoryDesc}}</p>
+        </div>
+        <div class="wor-full">
+          <label class="wor-check-row">
+            <input type="checkbox" name="system.isConditional" {{#if system.isConditional}}checked{{/if}}/>
+            <span>Subcategoría Condicional (no sigue parámetros normales; especifica condiciones)</span>
+          </label>
         </div>
         {{#if isTriggerVisible}}
         <div class="wor-full">

@@ -1,7 +1,8 @@
 import { WingsActor } from "../documents/actor.mjs";
 
 /**
- * Registra los listeners interactivos en mensajes de chat HTML (daño, Parada manual y aplicación de HP).
+ * Registra los listeners interactivos en mensajes de chat HTML
+ * (daño, Parada manual, contra-reacciones, Command Grab, curación/desgaste y aplicación de HP).
  */
 export function registerChatHooks() {
   Hooks.on("renderChatMessageHTML", (message, html) => {
@@ -17,6 +18,14 @@ export function registerChatHooks() {
           await WingsActor.rollDamageFromMessage(message);
         } else if (action === "manualParry") {
           await WingsActor.rollManualParryFromMessage(message);
+        } else if (action === "parryFollowup") {
+          await WingsActor.useParryFollowupFromMessage(message, btn.dataset.followup);
+        } else if (action === "resistGrab") {
+          await WingsActor.rollGrabDefenseFromMessage(message, btn.dataset.resistStat);
+        } else if (action === "applyHealing") {
+          await WingsActor.applyHealingFromMessage(message);
+        } else if (action === "applySelfCost") {
+          await WingsActor.applySelfCostFromMessage(message);
         } else if (action === "applyDamage") {
           const dmgPayload = message.getFlag("wings-of-relience", "damagePayload");
           if (dmgPayload) await WingsActor.applyDamageToTargets(dmgPayload);

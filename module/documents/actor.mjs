@@ -11,7 +11,7 @@ import { getSetting } from "../settings.mjs";
 
 /**
  * Documento Actor principal para The Wings of Relience.
- * Centraliza tiradas, combos, Guardia automática, Parada manual, Confianza y Perks.
+ * Centraliza tiradas, combos, Guardia automática, Parada manual, Confianza, Perks y vitalidad.
  */
 export class WingsActor extends Actor {
   async _preCreate(data, options, user) {
@@ -107,21 +107,51 @@ export class WingsActor extends Actor {
     const extra = isParry
       ? `<p class="wor-chat-note wor-chat-note--muted"><em>Si bloqueas con éxito en rango de toque, puedes gastar 1 PA extra para Lanzamiento o Ataque en Carrera.</em></p>${counterBonusNote}`
       : "";
+    const buttonsHtml = isParry ? this.#buildParryFollowupButtons() : "";
+    const flags = isParry ? { "wings-of-relience": { parryPayload: { defenderUuid: this.uuid } } } : undefined;
 
     await roll.toMessage({
       speaker: ChatMessage.getSpeaker({ actor: this }),
+      flags,
       flavor: renderChatCard({
         title,
         subtitle: formula,
         tone: isParry ? "parry" : "default",
-        bodyHtml: extra
+        bodyHtml: extra,
+        buttonsHtml
       })
     });
   }
 
-  async useUniversalAction(actionKey) {
+  async useParryFollowup(actionKey) {
+    if (!["lanzamiento", "carrera"].includes(actionKey)) return;
+    return this.useUniversalAction(actionKey, {
+      paCostOverride: 1,
+      titleSuffix: " (Contra-reacción de Parada)"
+    });
+  }
+
+  static async useParryFollowupFromMessage(message, actionKey) {
+    const payload = message?.getFlag("wings-of-relience", "parryPayload");
+    if (!payload?.defenderUuid) return;
+    const defender = await fromUuid(payload.defenderUuid);
+    if (!defender) return ui.notifications.warn("No se encontró el defensor para ejecutar la contra-reacción.");
+    if (!defender.isOwner) return ui.notifications.warn("No tienes permiso para actuar con este personaje.");
+    return defender.useParryFollowup(actionKey);
+  }
+
+  async useUniversalAction(actionKey, { paCostOverride = null, titleSuffix = "" } = {}) {
     const action = WINGS_CONFIG.universalActions[actionKey];
     if (!action) return;
+
+    if (actionKey === "lanzamiento" && game.user.targets?.size) {
+      for (const token of game.user.targets) {
+        if (token.actor?.statuses?.has?.("derribado")) {
+          ui.notifications.warn("No puedes usar Lanzamiento contra un objetivo que ya está Derribado.");
+          return;
+        }
+      }
+    }
 
     const sys = this.system;
     const attrs = sys.attributes;
@@ -130,7 +160,8 @@ export class WingsActor extends Actor {
     const isIniciador = action.tags.includes("Iniciador");
     const isCombo = action.tags.includes("Combo");
     const isRemate = action.tags.includes("Remate");
-    const finalCost = this.#getEffectivePACost(action.paCost, inCombo && isCombo);
+    const baseCost = paCostOverride ?? action.paCost;
+    const finalCost = this.#getEffectivePACost(baseCost, inCombo && isCombo);
 
     if (sys.resources.pa.value < finalCost) {
       return ui.notifications.warn(`No tienes suficientes PA. Necesitas ${finalCost} PA.`);
@@ -138,13 +169,15 @@ export class WingsActor extends Actor {
 
     const effectDesc = typeof action.effectText === "function" ? action.effectText(attrs) : action.effectText;
     const tagsHtml = renderTagsHtml(action.tags);
+    const displayTitle = `${action.name}${titleSuffix}`;
 
     if (!action.isAttack) {
       const updateData = {
         "system.resources.pa.value": sys.resources.pa.value - finalCost,
         "system.combat.inCombo": false,
         "system.combat.comboHits": 0,
-        "system.combat.cancelNextFinisher": false
+        "system.combat.cancelNextFinisher": false,
+        "system.combat.lastComboActionKey": ""
       };
       if (actionKey === "esprintar") {
         const sprintGain = Math.max(0, attrs.agility.value);
@@ -155,7 +188,7 @@ export class WingsActor extends Actor {
       return ChatMessage.create({
         speaker: ChatMessage.getSpeaker({ actor: this }),
         content: renderChatCard({
-          title: action.name,
+          title: displayTitle,
           subtitle: `${finalCost} PA`,
           tone: "default",
           tags: tagsHtml,
@@ -170,16 +203,15 @@ export class WingsActor extends Actor {
     const atkStatKey = sys.combat.attackStat || "technique";
     const baseAtkMod = attrs[atkStatKey]?.value ?? 0;
     const actionAtkBonus = action.atkBonus(attrs);
-    const atkDisplayFormula = `2d6 ${formatSignedTerm(baseAtkMod)} ${formatSignedTerm(actionAtkBonus)}`;
     const effectHtml = `<p class="wor-chat-note wor-chat-note--muted">${effectDesc}</p>`;
 
     return this.#dispatchAttackSequence({
-      title: action.name,
+      title: displayTitle,
+      actionId: `univ:${actionKey}`,
       paCost: finalCost,
       tagsHtml,
-      atkFormula: "2d6 + @base + @bonus",
-      atkRollData: { base: baseAtkMod, bonus: actionAtkBonus },
-      atkDisplayFormula,
+      baseAtkMod,
+      extraAtkBonus: actionAtkBonus,
       archDiceTerms: archDie ? [archDie] : [],
       flatDmg: baseFlatDmg,
       hitCount: 1,
@@ -188,6 +220,7 @@ export class WingsActor extends Actor {
       isCombo,
       isRemate,
       isThrow: actionKey === "lanzamiento",
+      appliesProne: actionKey === "lanzamiento",
       effectHtml
     });
   }
@@ -198,10 +231,19 @@ export class WingsActor extends Actor {
 
     const sys = this.system;
     const attrs = sys.attributes;
+    const perks = sys.perks || [];
     const mSys = item.system;
     const props = (mSys.properties || []).map(normalizePropertyKey);
     const propMap = WINGS_CONFIG.specialMoveProperties;
     const category = mSys.effectiveCategory || mSys.category || "contacto";
+
+    if (props.includes("patearSuelo") && game.user.targets?.size) {
+      const hasProneTarget = [...game.user.targets].some((t) => t.actor?.statuses?.has?.("derribado"));
+      if (!hasProneTarget) {
+        ui.notifications.warn("Patear el suelo solo puede ejecutarse contra un objetivo en estado Derribado.");
+        return;
+      }
+    }
 
     const isIniciador = props.includes("iniciativa");
     const isCombo = props.includes("encadenable") || (sys.archetype === "zooner" && category === "proyectil");
@@ -210,6 +252,11 @@ export class WingsActor extends Actor {
     const isAutoHit = props.includes("destinoSeguro");
     const isRompeguardias = props.includes("rompeguardias");
     const isCommandGrab = category === "agarre";
+    const isUnparryable = category === "proyectil" && perks.includes("zooner_trayectoria");
+    const appliesProne = props.includes("derribador");
+    const hasVigor = props.includes("vigor");
+    const hasSanador = props.includes("sanador");
+    const hasDesgastante = props.includes("desgastante");
     const coverImg = item.img || "";
 
     const baseCost = mSys.moveType === "libre" ? 0 : (mSys.paCost ?? 2);
@@ -244,7 +291,47 @@ export class WingsActor extends Actor {
         });
       }
       counterCoinNote = `<p class="wor-chat-note wor-chat-note--ok">Moneda de Contraataque (1d2 = 1): ¡Contraataque activado!</p>`;
+      if (perks.includes("cnt_tortuga")) {
+        const nextConf = Math.min(WINGS_CONFIG.combatRules.maxConfidence, sys.resources.confidence.value + 1);
+        await this.update({ "system.resources.confidence.value": nextConf });
+        counterCoinNote += `<p class="wor-chat-note wor-chat-note--conf">La Tortuga: +1 Confianza al activar Contraataque (Total: ${nextConf}/${WINGS_CONFIG.combatRules.maxConfidence}).</p>`;
+      }
     }
+
+    const archDiceTerms = props
+      .filter((k) => Boolean(propMap[k]?.archetypeDieTier))
+      .map((k) => getArchetypeTierDie(sys.archetype, propMap[k].archetypeDieTier))
+      .filter(Boolean);
+
+    const supportBaseVal = mSys.supportBase ?? mSys.balance?.baseValue ?? mSys.damageBase ?? 0;
+    const healFormula = archDiceTerms.length
+      ? `${archDiceTerms.join(" + ")} ${formatSignedTerm(supportBaseVal)}`
+      : `${supportBaseVal}`;
+    const healPayload = (hasVigor || hasSanador)
+      ? {
+          actorUuid: this.uuid,
+          targetSelf: hasVigor && !hasSanador,
+          canHealAlly: hasSanador,
+          healFormula,
+          sourceName: item.name
+        }
+      : null;
+    const selfCostPayload = hasDesgastante
+      ? {
+          actorUuid: this.uuid,
+          hpLoss: Math.floor(supportBaseVal / 2),
+          sourceName: item.name
+        }
+      : null;
+
+    const vitalityButtonsHtml = [
+      healPayload
+        ? `<button type="button" class="wor-chat-btn wor-chat-btn--heal" data-wings-chat-action="applyHealing">Aplicar Curación (${healFormula})</button>`
+        : "",
+      selfCostPayload
+        ? `<button type="button" class="wor-chat-btn wor-chat-btn--graze" data-wings-chat-action="applySelfCost">Aplicar Desgaste (-${selfCostPayload.hpLoss} HP)</button>`
+        : ""
+    ].join("");
 
     const effectHtml = [
       counterCoinNote,
@@ -262,18 +349,25 @@ export class WingsActor extends Actor {
         "system.resources.pa.value": sys.resources.pa.value - finalCost,
         "system.combat.inCombo": nextCombo,
         "system.combat.comboHits": nextHits,
-        "system.combat.cancelNextFinisher": false
+        "system.combat.cancelNextFinisher": false,
+        "system.combat.lastComboActionKey": nextCombo && isCombo ? `item:${item.id}` : ""
       });
+
+      const flags = {};
+      if (healPayload) flags.healPayload = healPayload;
+      if (selfCostPayload) flags.selfCostPayload = selfCostPayload;
 
       return ChatMessage.create({
         speaker: ChatMessage.getSpeaker({ actor: this }),
+        flags: Object.keys(flags).length ? { "wings-of-relience": flags } : undefined,
         content: renderChatCard({
           title: item.name,
           subtitle: `${finalCost} PA`,
           tone: "default",
           coverImg,
           tags: tagsHtml,
-          bodyHtml: `<p><strong>Valor de soporte / efecto base:</strong> ${mSys.supportBase ?? mSys.balance?.baseValue ?? mSys.damageBase}</p>${effectHtml}`
+          bodyHtml: `<p><strong>Valor de soporte / efecto base:</strong> ${supportBaseVal}</p>${effectHtml}`,
+          buttonsHtml: vitalityButtonsHtml
         })
       });
     }
@@ -284,11 +378,6 @@ export class WingsActor extends Actor {
       : (isCommandGrab ? "might" : (sys.combat.attackStat || "technique"));
     const atkAttrLabel = WINGS_CONFIG.attributes[atkAttrKey]?.label || atkAttrKey;
     const baseAtkMod = attrs[atkAttrKey]?.value ?? 0;
-
-    const archDiceTerms = props
-      .filter((k) => Boolean(propMap[k]?.archetypeDieTier))
-      .map((k) => getArchetypeTierDie(sys.archetype, propMap[k].archetypeDieTier))
-      .filter(Boolean);
 
     // Pasiva Grappler: dado adicional de arquetipo en Command Grabs
     if (isCommandGrab && sys.archetype === "grappler") {
@@ -312,30 +401,40 @@ export class WingsActor extends Actor {
       multipleNote = `<p class="wor-chat-note wor-chat-note--ok">Múltiple (1d4: [${d4Rolls.join(", ")}]): ${hitCount} ejecución(es).</p>`;
     }
 
-    const perHitBase = (hitCount > 1 || mSys.isMultiple)
+    const categoryPerkDmg = ((category === "proyectil" && perks.includes("zooner_potencia")) ? 5 : 0)
+      + ((category === "agarre" && perks.includes("grap_someter")) ? 5 : 0)
+      + ((category === "contraataque" && perks.includes("cnt_contraofensiva")) ? 5 : 0);
+    const extraAtkBonus = (category === "agarre" && perks.includes("grap_especialista")) ? 1 : 0;
+
+    const perHitBase = ((hitCount > 1 || mSys.isMultiple)
       ? Math.floor((mSys.damageBase ?? 0) / 2)
-      : (mSys.damageBase ?? 0);
+      : (mSys.damageBase ?? 0)) + categoryPerkDmg;
 
     return this.#dispatchAttackSequence({
       title: item.name,
+      actionId: `item:${item.id}`,
       paCost: finalCost,
       tagsHtml,
-      atkFormula: "2d6 + @base",
-      atkRollData: { base: baseAtkMod },
-      atkDisplayFormula: `2d6 ${formatSignedTerm(baseAtkMod)}`,
+      baseAtkMod,
+      extraAtkBonus,
       atkStatLabel: atkAttrLabel,
       archDiceTerms,
       flatDmg: perHitBase,
       hitCount,
       isAutoHit,
       isRompeguardias,
+      isUnparryable,
       isCommandGrab,
+      appliesProne,
       coverImg,
       isIniciador,
       isCombo,
       isRemate,
       isThrow: false,
-      effectHtml: `${multipleNote}${effectHtml}`
+      effectHtml: `${multipleNote}${effectHtml}`,
+      healPayload,
+      selfCostPayload,
+      vitalityButtonsHtml
     });
   }
 
@@ -379,7 +478,8 @@ export class WingsActor extends Actor {
         await actor.update({
           "system.combat.inCombo": true,
           "system.combat.comboHits": 1,
-          "system.combat.cancelNextFinisher": false
+          "system.combat.cancelNextFinisher": false,
+          "system.combat.lastComboActionKey": payload.isCombo && payload.actionId ? payload.actionId : ""
         });
       }
       if (message.isOwner) {
@@ -387,17 +487,26 @@ export class WingsActor extends Actor {
       }
     }
 
-    const dmgRoll = await new Roll(payload.dmgFormula).evaluate();
+    const demoledoresBonus = payload.demoledoresBonus || 0;
+    const effectiveFormula = demoledoresBonus > 0
+      ? `${payload.dmgFormula} + ${demoledoresBonus}`
+      : payload.dmgFormula;
+
+    const dmgRoll = await new Roll(effectiveFormula).evaluate();
     const diceResults = dmgRoll.dice.flatMap((d) => d.results.map((r) => r.result));
-    const breakdown = diceResults.length ? `${payload.dmgFormula} [${diceResults.join(", ")}]` : `${payload.dmgFormula}`;
+    const breakdown = diceResults.length ? `${effectiveFormula} [${diceResults.join(", ")}]` : `${effectiveFormula}`;
     const mtNote = payload.extraMitigation > 0
       ? `Restar MT base +${payload.extraMitigation} del rival`
       : "Restar MT del rival";
+    const demoledoresNote = demoledoresBonus > 0
+      ? `<p class="wor-chat-note wor-chat-note--fail">Golpes Demoledores (+${demoledoresBonus} daño por superar Guardia por 4 o más).</p>`
+      : "";
 
     const damagePayload = {
       damage: dmgRoll.total,
       extraMitigation: payload.extraMitigation || 0,
       ignoreMT: false,
+      appliesProne: Boolean(payload.appliesProne),
       sourceName: payload.actionName,
       attackerUuid: actor.uuid,
       attackerName: actor.name
@@ -409,6 +518,7 @@ export class WingsActor extends Actor {
 
     const bodyHtml = [
       `<p><strong>Total:</strong> <span class="wor-chat-note wor-chat-note--fail">${dmgRoll.total}</span> <code>(${breakdown})</code> <em>(${mtNote})</em></p>`,
+      demoledoresNote,
       payload.effectHtml || ""
     ].join("");
 
@@ -425,7 +535,7 @@ export class WingsActor extends Actor {
     });
   }
 
-  static async applyDamageToTargets({ damage, extraMitigation = 0, ignoreMT = false, sourceName = "Ataque", attackerUuid = null }) {
+  static async applyDamageToTargets({ damage, extraMitigation = 0, ignoreMT = false, appliesProne = false, sourceName = "Ataque", attackerUuid = null }) {
     const targets = game.user.targets?.size
       ? [...game.user.targets]
       : (canvas?.tokens?.controlled || []);
@@ -453,6 +563,12 @@ export class WingsActor extends Actor {
 
       await targetActor.update({ "system.resources.hp.value": nextHP });
 
+      let statusNote = "";
+      if (appliesProne && typeof targetActor.toggleStatusEffect === "function") {
+        await targetActor.toggleStatusEffect("derribado", { active: true });
+        statusNote += " <strong>(Derribado)</strong>";
+      }
+
       let defeatNote = "";
       if (nextHP === 0 && prevHP > 0) {
         if (typeof targetActor.toggleStatusEffect === "function") {
@@ -466,7 +582,7 @@ export class WingsActor extends Actor {
       const mtText = ignoreMT ? "ignora MT" : `${damage} - ${totalMT} MT`;
 
       appliedLines.push(
-        `<li><strong>${targetActor.name}</strong> recibe <strong style="color:#b91c1c;">${netDamage}</strong> de daño (${mtText}) — HP: <strong>${nextHP}/${targetActor.system.resources.hp.max}</strong>${defeatNote}</li>`
+        `<li><strong>${targetActor.name}</strong> recibe <strong style="color:#b91c1c;">${netDamage}</strong> de daño (${mtText}) — HP: <strong>${nextHP}/${targetActor.system.resources.hp.max}</strong>${statusNote}${defeatNote}</li>`
       );
     }
 
@@ -497,6 +613,113 @@ export class WingsActor extends Actor {
     });
   }
 
+  static async applyHealingFromMessage(message) {
+    const payload = message?.getFlag("wings-of-relience", "healPayload");
+    if (!payload) return;
+
+    const sourceActor = await fromUuid(payload.actorUuid);
+    const healRoll = await new Roll(payload.healFormula).evaluate();
+    const recipients = payload.targetSelf
+      ? (sourceActor ? [sourceActor] : [])
+      : (game.user.targets?.size
+          ? [...game.user.targets].map((t) => t.actor).filter(Boolean)
+          : (sourceActor ? [sourceActor] : []));
+
+    if (!recipients.length) {
+      return ui.notifications.warn("No se encontró un objetivo válido para aplicar la curación.");
+    }
+
+    const lines = [];
+    for (const actor of recipients) {
+      if (!actor.isOwner) {
+        ui.notifications.warn(`Solo el DJ o propietario de ${actor.name} puede curarle HP.`);
+        continue;
+      }
+      const prevHP = actor.system.resources.hp.value;
+      const maxHP = actor.system.resources.hp.max;
+      const nextHP = Math.min(maxHP, prevHP + healRoll.total);
+      await actor.update({ "system.resources.hp.value": nextHP });
+      lines.push(`<li><strong>${actor.name}</strong> recupera <strong>+${nextHP - prevHP} HP</strong> (HP: <strong>${nextHP}/${maxHP}</strong>).</li>`);
+    }
+
+    if (!lines.length) return;
+
+    return healRoll.toMessage({
+      speaker: sourceActor ? ChatMessage.getSpeaker({ actor: sourceActor }) : undefined,
+      flavor: renderChatCard({
+        title: `Curación: ${payload.sourceName}`,
+        subtitle: `+${healRoll.total}`,
+        tone: "round",
+        bodyHtml: `<ul>${lines.join("")}</ul>`
+      })
+    });
+  }
+
+  static async applySelfCostFromMessage(message) {
+    const payload = message?.getFlag("wings-of-relience", "selfCostPayload");
+    if (!payload) return;
+
+    const actor = await fromUuid(payload.actorUuid);
+    if (!actor) return ui.notifications.warn("No se encontró el personaje para aplicar el desgaste.");
+    if (!actor.isOwner) return ui.notifications.warn("No tienes permiso para modificar los HP de este personaje.");
+
+    const prevHP = actor.system.resources.hp.value;
+    const nextHP = Math.max(0, prevHP - (payload.hpLoss || 0));
+    await actor.update({ "system.resources.hp.value": nextHP });
+
+    return ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor }),
+      content: renderChatCard({
+        title: `Desgastante: ${payload.sourceName}`,
+        subtitle: `-${payload.hpLoss} HP`,
+        tone: "damage",
+        bodyHtml: `<p><strong>${actor.name}</strong> pierde <strong>${payload.hpLoss} HP</strong> por desgaste (HP: <strong>${nextHP}/${actor.system.resources.hp.max}</strong>).</p>`
+      })
+    });
+  }
+
+  static async rollGrabDefenseFromMessage(message, statKey = "agility") {
+    const payload = message?.getFlag("wings-of-relience", "attackPayload");
+    if (!payload?.isCommandGrab) return;
+
+    const chosenStat = statKey === "might" ? "might" : "agility";
+    let defender = canvas?.tokens?.controlled?.find((t) => t.actor?.isOwner)?.actor;
+    if (!defender && game.user.targets?.size) {
+      defender = [...game.user.targets].find((t) => t.actor?.isOwner)?.actor;
+    }
+    if (!defender && game.user.character?.isOwner) {
+      defender = game.user.character;
+    }
+
+    if (!defender) {
+      return ui.notifications.warn("Selecciona tu token (o marca objetivo) para resistir el Agarre.");
+    }
+
+    const attr = defender.system.attributes?.[chosenStat];
+    const mod = attr?.value ?? 0;
+    const defFormula = `2d6 ${formatSignedTerm(mod)}`;
+    const defRoll = await new Roll(defFormula).evaluate();
+
+    let resultHtml = "";
+    if (defRoll.total > payload.atkTotal) {
+      resultHtml = `<p class="wor-chat-note wor-chat-note--ok">AGARRE EVITADO (${defRoll.total} vs ${payload.atkTotal} del atacante).</p>`;
+    } else if (defRoll.total === payload.atkTotal) {
+      resultHtml = `<p class="wor-chat-note wor-chat-note--warn">EMPATE (${defRoll.total} vs ${payload.atkTotal}): volver a tirar (tirada enfrentada).</p>`;
+    } else {
+      resultHtml = `<p class="wor-chat-note wor-chat-note--fail">AGARRE CONECTA (${defRoll.total} vs ${payload.atkTotal} del atacante).</p>`;
+    }
+
+    return defRoll.toMessage({
+      speaker: ChatMessage.getSpeaker({ actor: defender }),
+      flavor: renderChatCard({
+        title: `Tirada Enfrentada: ${defender.name}`,
+        subtitle: attr?.label || chosenStat,
+        tone: "parry",
+        bodyHtml: `<p><strong>Contra:</strong> ${payload.actionName}</p>${resultHtml}`
+      })
+    });
+  }
+
   static async rollManualParryFromMessage(message) {
     const payload = message?.getFlag("wings-of-relience", "attackPayload");
     if (!payload) return;
@@ -504,8 +727,8 @@ export class WingsActor extends Actor {
     if (payload.wasInCombo) {
       return ui.notifications.warn("No se puede usar Parada durante un combo.");
     }
-    if (payload.isRompeguardias) {
-      return ui.notifications.warn("Este ataque tiene Rompeguardias y no puede ser parado.");
+    if (payload.isRompeguardias || payload.isUnparryable) {
+      return ui.notifications.warn("Este ataque no puede ser parado.");
     }
     if (payload.isCommandGrab) {
       return ui.notifications.warn("Los Agarres (Command Grabs) no pueden ser detenidos con Parada.");
@@ -579,13 +802,18 @@ export class WingsActor extends Actor {
       ? `<p class="wor-chat-note wor-chat-note--ok">PARADA EXITOSA: Ataque bloqueado (${matchedGuardEntry.guardTotal} Guardia + ${parryRoll.total} Parada = ${newGuardTotal} vs ${payload.atkTotal} Ataque).</p><p class="wor-chat-note wor-chat-note--muted"><em>Si estás en rango de toque, puedes gastar 1 PA extra para Lanzamiento o Ataque en Carrera.</em></p>${counterBonusNote}`
       : `<p class="wor-chat-note wor-chat-note--fail">PARADA INSUFICIENTE: El ataque supera la defensa (${matchedGuardEntry.guardTotal} Guardia + ${parryRoll.total} Parada = ${newGuardTotal} vs ${payload.atkTotal} Ataque).</p>${counterBonusNote}`;
 
+    const buttonsHtml = blocked ? defender.#buildParryFollowupButtons() : "";
+    const flags = blocked ? { "wings-of-relience": { parryPayload: { defenderUuid: defender.uuid } } } : undefined;
+
     return parryRoll.toMessage({
       speaker: ChatMessage.getSpeaker({ actor: defender }),
+      flags,
       flavor: renderChatCard({
         title: `Parada Manual de ${defender.name}`,
         subtitle: `${parryCost} PA`,
         tone: "parry",
-        bodyHtml: `<p><strong>Contra:</strong> ${payload.actionName}</p>${resultLine}`
+        bodyHtml: `<p><strong>Contra:</strong> ${payload.actionName}</p>${resultLine}`,
+        buttonsHtml
       })
     });
   }
@@ -608,7 +836,8 @@ export class WingsActor extends Actor {
       "system.resources.confidence.value": nextConf,
       "system.combat.inCombo": false,
       "system.combat.comboHits": 0,
-      "system.combat.cancelNextFinisher": false
+      "system.combat.cancelNextFinisher": false,
+      "system.combat.lastComboActionKey": ""
     });
 
     return ChatMessage.create({
@@ -641,7 +870,8 @@ export class WingsActor extends Actor {
         await targetActor.update({
           "system.combat.inCombo": false,
           "system.combat.comboHits": 0,
-          "system.combat.cancelNextFinisher": false
+          "system.combat.cancelNextFinisher": false,
+          "system.combat.lastComboActionKey": ""
         });
       }
     }
@@ -716,6 +946,10 @@ export class WingsActor extends Actor {
     });
   }
 
+  #buildParryFollowupButtons() {
+    return `<button type="button" class="wor-chat-btn wor-chat-btn--followup" data-wings-chat-action="parryFollowup" data-followup="lanzamiento">Lanzamiento (1 PA)</button><button type="button" class="wor-chat-btn wor-chat-btn--followup" data-wings-chat-action="parryFollowup" data-followup="carrera">Ataque en Carrera (1 PA)</button>`;
+  }
+
   #getEffectivePACost(baseCost, applyComboDiscount) {
     if (!applyComboDiscount) return baseCost;
     return Math.max(
@@ -724,15 +958,20 @@ export class WingsActor extends Actor {
     );
   }
 
-  async #applyAttackSpendAndCombo({ paCost, isIniciador, isCombo, isRemate }) {
+  async #applyAttackSpendAndCombo({ paCost, isIniciador, isCombo, isRemate, actionId = "" }) {
     const sys = this.system;
     const rules = WINGS_CONFIG.combatRules;
     const wasInCombo = sys.combat.inCombo;
     const hitConfirmed = wasInCombo;
 
+    if (wasInCombo && isCombo && actionId && sys.combat.lastComboActionKey === actionId) {
+      ui.notifications.warn("Regla de Combo: no puedes repetir la misma acción con etiqueta Combo dos veces en un mismo turno.");
+    }
+
     let nextComboState = false;
     let newComboHits = 0;
     let isFinisherTriggered = false;
+    let extraFinisherDamage = 0;
     let cancelConsumed = false;
     let confidenceGain = 0;
 
@@ -740,6 +979,9 @@ export class WingsActor extends Actor {
       newComboHits = (sys.combat.comboHits || 0) + 1;
       if (isRemate) {
         isFinisherTriggered = true;
+        if ((sys.perks || []).includes("rush_expertoCombos") && newComboHits >= 4) {
+          extraFinisherDamage = 6;
+        }
         if (newComboHits >= rules.comboConfidenceThreshold) {
           confidenceGain = rules.comboConfidenceReward;
         }
@@ -759,15 +1001,22 @@ export class WingsActor extends Actor {
       newComboHits = 1;
     }
 
+    const comboEnded = wasInCombo && !nextComboState;
     const nextConfidence = Math.min(rules.maxConfidence, sys.resources.confidence.value + confidenceGain);
 
-    await this.update({
+    const updateData = {
       "system.resources.pa.value": sys.resources.pa.value - paCost,
       "system.resources.confidence.value": nextConfidence,
       "system.combat.inCombo": nextComboState,
       "system.combat.comboHits": newComboHits,
-      "system.combat.cancelNextFinisher": cancelConsumed ? false : sys.combat.cancelNextFinisher
-    });
+      "system.combat.cancelNextFinisher": cancelConsumed ? false : sys.combat.cancelNextFinisher,
+      "system.combat.lastComboActionKey": nextComboState && isCombo ? actionId : ""
+    };
+    if (sys.archetype === "rushdown" && comboEnded) {
+      updateData["system.combat.rushdownBonusReady"] = true;
+    }
+
+    await this.update(updateData);
 
     const extraMitigation = hitConfirmed
       ? Math.min(rules.comboMitigationMax, Math.max(0, (newComboHits - 1) * rules.comboMitigationPerHit))
@@ -778,10 +1027,11 @@ export class WingsActor extends Actor {
       newComboHits,
       extraMitigation,
       isFinisherTriggered,
+      extraFinisherDamage,
       cancelConsumed,
       confidenceGain,
       nextConfidence,
-      comboEnded: wasInCombo && !nextComboState
+      comboEnded
     };
   }
 
@@ -792,7 +1042,9 @@ export class WingsActor extends Actor {
       `<p><strong>Mitigación extra acumulada del rival:</strong> +${comboResult.extraMitigation} MT (máx. +${WINGS_CONFIG.combatRules.comboMitigationMax}).</p>`
     ];
     if (comboResult.isFinisherTriggered) {
-      parts.push(`<p class="wor-chat-note wor-chat-note--fail">[REMATE EN COMBO] +${WINGS_CONFIG.combatRules.finisherBonusDamage} Daño incluido</p>`);
+      const totalFinisher = WINGS_CONFIG.combatRules.finisherBonusDamage + (comboResult.extraFinisherDamage || 0);
+      const expertoTag = comboResult.extraFinisherDamage ? " (incluye +6 Experto en combos)" : "";
+      parts.push(`<p class="wor-chat-note wor-chat-note--fail">[REMATE EN COMBO] +${totalFinisher} Daño incluido${expertoTag}</p>`);
     }
     if (comboResult.confidenceGain > 0) {
       parts.push(`<p class="wor-chat-note wor-chat-note--conf">+${comboResult.confidenceGain} Confianza por combo de ${comboResult.newComboHits} golpes (Total: ${comboResult.nextConfidence}/10)</p>`);
@@ -803,8 +1055,11 @@ export class WingsActor extends Actor {
     return parts.join("");
   }
 
-  #buildAttackPassiveNotes(archetypeKey, attrs, comboResult, isThrow = false) {
+  #buildAttackPassiveNotes(archetypeKey, attrs, comboResult, isThrow = false, rushdownApplied = false) {
     const notes = [];
+    if (rushdownApplied) {
+      notes.push(`<em>Pasiva Rushdown (+2 al ataque tras combo aplicado).</em>`);
+    }
     if (archetypeKey === "heavyHitter" && !comboResult.hitConfirmed) {
       notes.push(`<em>Heavy Hitter:</em> Si fallas por 3 o menos, infliges <strong>${attrs.might.value}</strong> de daño inevitable (ignora MT).`);
     }
@@ -820,27 +1075,33 @@ export class WingsActor extends Actor {
 
   async #dispatchAttackSequence({
     title,
+    actionId = "",
     paCost,
     tagsHtml,
-    atkFormula,
-    atkRollData,
-    atkDisplayFormula,
+    baseAtkMod = 0,
+    extraAtkBonus = 0,
     atkStatLabel = "",
     archDiceTerms = [],
     flatDmg = 0,
     hitCount = 1,
     isAutoHit = false,
     isRompeguardias = false,
+    isUnparryable = false,
     isCommandGrab = false,
+    appliesProne = false,
     coverImg = "",
     isIniciador = false,
     isCombo = false,
     isRemate = false,
     isThrow = false,
-    effectHtml = ""
+    effectHtml = "",
+    healPayload = null,
+    selfCostPayload = null,
+    vitalityButtonsHtml = ""
   }) {
     const sys = this.system;
     const attrs = sys.attributes;
+    const perks = sys.perks || [];
     const wasInCombo = sys.combat.inCombo;
 
     let comboResult = {
@@ -848,24 +1109,37 @@ export class WingsActor extends Actor {
       newComboHits: 0,
       extraMitigation: 0,
       isFinisherTriggered: false,
+      extraFinisherDamage: 0,
       cancelConsumed: false,
       confidenceGain: 0,
       nextConfidence: sys.resources.confidence.value,
       comboEnded: false
     };
 
+    const rushdownApplied = Boolean(!wasInCombo && !isAutoHit && sys.archetype === "rushdown" && sys.combat.rushdownBonusReady);
+
     if (wasInCombo) {
       comboResult = await this.#applyAttackSpendAndCombo({
         paCost,
         isIniciador,
         isCombo,
-        isRemate
+        isRemate,
+        actionId
       });
     } else {
-      await this.update({ "system.resources.pa.value": sys.resources.pa.value - paCost });
+      const spendUpdate = { "system.resources.pa.value": sys.resources.pa.value - paCost };
+      if (rushdownApplied) spendUpdate["system.combat.rushdownBonusReady"] = false;
+      await this.update(spendUpdate);
     }
 
-    const passiveHtml = this.#buildAttackPassiveNotes(sys.archetype, attrs, comboResult, isThrow);
+    const totalAtkBonus = extraAtkBonus + (rushdownApplied ? 2 : 0);
+    const atkFormula = totalAtkBonus !== 0 ? "2d6 + @base + @bonus" : "2d6 + @base";
+    const atkRollData = totalAtkBonus !== 0 ? { base: baseAtkMod, bonus: totalAtkBonus } : { base: baseAtkMod };
+    const atkDisplayFormula = totalAtkBonus !== 0
+      ? `2d6 ${formatSignedTerm(baseAtkMod)} ${formatSignedTerm(totalAtkBonus)}`
+      : `2d6 ${formatSignedTerm(baseAtkMod)}`;
+
+    const passiveHtml = this.#buildAttackPassiveNotes(sys.archetype, attrs, comboResult, isThrow, rushdownApplied);
     const comboBannerHtml = this.#buildComboBannerHtml(comboResult);
     const autoGuardEnabled = getSetting("autoGuard", true);
     const targets = (!wasInCombo && !isAutoHit && autoGuardEnabled && game.user.targets?.size)
@@ -876,7 +1150,7 @@ export class WingsActor extends Actor {
     for (let i = 0; i < hitCount; i += 1) {
       const hitTitle = hitCount > 1 ? `${title} (Impacto ${i + 1}/${hitCount})` : title;
       const finisherPart = comboResult.isFinisherTriggered && i === hitCount - 1
-        ? WINGS_CONFIG.combatRules.finisherBonusDamage
+        ? (WINGS_CONFIG.combatRules.finisherBonusDamage + (comboResult.extraFinisherDamage || 0))
         : 0;
       const totalFlat = flatDmg + finisherPart;
       const dmgFormula = archDiceTerms.length
@@ -885,27 +1159,36 @@ export class WingsActor extends Actor {
 
       const hitCoverImg = i === 0 ? coverImg : "";
       const paSubtitle = i === 0 ? `${paCost} PA` : "";
+      const hitVitalityBtns = i === hitCount - 1 ? vitalityButtonsHtml : "";
+      const extraFlags = {};
+      if (i === hitCount - 1 && healPayload) extraFlags.healPayload = healPayload;
+      if (i === hitCount - 1 && selfCostPayload) extraFlags.selfCostPayload = selfCostPayload;
 
       if (wasInCombo) {
         const attackPayload = {
           actorUuid: this.uuid,
+          actionId,
           actionName: hitTitle,
           dmgFormula,
           extraMitigation: comboResult.extraMitigation,
+          demoledoresBonus: 0,
           isIniciador,
+          isCombo,
           wasInCombo: true,
           isRompeguardias,
+          isUnparryable,
           isCommandGrab,
+          appliesProne,
           isFinisherTriggered: comboResult.isFinisherTriggered && i === hitCount - 1,
           effectHtml
         };
         const buttonsHtml = `<button type="button" class="wor-chat-btn wor-chat-btn--damage" data-wings-chat-action="rollDamage">
           Tirar Daño (${dmgFormula})
-        </button>`;
+        </button>${hitVitalityBtns}`;
 
         const msg = await ChatMessage.create({
           speaker: ChatMessage.getSpeaker({ actor: this }),
-          flags: { "wings-of-relience": { attackPayload } },
+          flags: { "wings-of-relience": { attackPayload, ...extraFlags } },
           content: renderChatCard({
             title: hitTitle,
             subtitle: paSubtitle,
@@ -923,13 +1206,18 @@ export class WingsActor extends Actor {
       if (isAutoHit) {
         const attackPayload = {
           actorUuid: this.uuid,
+          actionId,
           actionName: hitTitle,
           dmgFormula,
           extraMitigation: 0,
+          demoledoresBonus: 0,
           isIniciador,
+          isCombo,
           wasInCombo: false,
           isRompeguardias,
+          isUnparryable,
           isCommandGrab,
+          appliesProne,
           isFinisherTriggered: false,
           effectHtml
         };
@@ -938,11 +1226,11 @@ export class WingsActor extends Actor {
           : "";
         const buttonsHtml = `<button type="button" class="wor-chat-btn wor-chat-btn--damage" data-wings-chat-action="rollDamage">
             Tirar Daño (${dmgFormula})
-          </button>${grazeBtnHtml}`;
+          </button>${grazeBtnHtml}${hitVitalityBtns}`;
 
         const msg = await ChatMessage.create({
           speaker: ChatMessage.getSpeaker({ actor: this }),
-          flags: { "wings-of-relience": { attackPayload } },
+          flags: { "wings-of-relience": { attackPayload, ...extraFlags } },
           content: renderChatCard({
             title: hitTitle,
             subtitle: paSubtitle,
@@ -975,6 +1263,7 @@ export class WingsActor extends Actor {
           const guardFormula = `2d6 ${formatSignedTerm(targetTech)}`;
           const guardRoll = await new Roll(guardFormula).evaluate();
           const hits = atkRoll.total > guardRoll.total;
+          const demoledoresTriggered = hits && perks.includes("heavy_demoledores") && (atkRoll.total - guardRoll.total) >= 4;
           const heavyHitterGraze = !hits && sys.archetype === "heavyHitter" && (guardRoll.total - atkRoll.total) <= 3;
           guardResults.push({
             targetUuid: targetActor.uuid,
@@ -983,6 +1272,7 @@ export class WingsActor extends Actor {
             guardFormula,
             guardDice: guardRoll.dice[0]?.results?.map((r) => r.result) || [],
             hits,
+            demoledoresTriggered,
             heavyHitterGraze
           });
         }
@@ -991,7 +1281,7 @@ export class WingsActor extends Actor {
           const rows = guardResults.map((g) => {
             const diceTxt = g.guardDice.length ? `[${g.guardDice.join(", ")}]` : "";
             const statusHtml = g.hits
-              ? `<strong style="color:#15803d;">CONECTA</strong>`
+              ? `<strong style="color:#15803d;">CONECTA</strong>${g.demoledoresTriggered ? " <em>(Golpes Demoledores +4)</em>" : ""}`
               : `<strong style="color:#b91c1c;">BLOQUEADO POR GUARDIA</strong>${g.heavyHitterGraze ? ` <em>(Fallo &le;3: Heavy Hitter)</em>` : ""}`;
             return `<li><strong>${g.targetName}:</strong> Guardia automática <strong>${g.guardTotal}</strong> <code>(${g.guardFormula} ${diceTxt})</code> — ${statusHtml}</li>`;
           });
@@ -1001,26 +1291,37 @@ export class WingsActor extends Actor {
         }
       }
 
+      const demoledoresBonus = guardResults.some((g) => g.demoledoresTriggered) ? 4 : 0;
+
       const attackPayload = {
         actorUuid: this.uuid,
+        actionId,
         actionName: hitTitle,
         dmgFormula,
         extraMitigation: 0,
+        demoledoresBonus,
         isIniciador,
+        isCombo,
         wasInCombo: false,
         isRompeguardias,
+        isUnparryable,
         isCommandGrab,
+        appliesProne,
         atkTotal: atkRoll.total,
         guardResults,
         isFinisherTriggered: false,
         effectHtml
       };
 
-      let parryBtnHtml = "";
-      if (isRompeguardias) {
-        parryBtnHtml = `<span class="wor-chat-note wor-chat-note--warn">Rompeguardias: sin Parada</span>`;
-      } else if (!isCommandGrab) {
-        parryBtnHtml = `<button type="button" class="wor-chat-btn wor-chat-btn--parry" data-wings-chat-action="manualParry">Parada (+1d4 | 1 PA)</button>`;
+      let defenseBtnsHtml = "";
+      if (isCommandGrab) {
+        defenseBtnsHtml = `<button type="button" class="wor-chat-btn wor-chat-btn--parry" data-wings-chat-action="resistGrab" data-resist-stat="agility">Resistir (Agilidad)</button><button type="button" class="wor-chat-btn wor-chat-btn--parry" data-wings-chat-action="resistGrab" data-resist-stat="might">Resistir (Poder)</button>`;
+      } else if (isRompeguardias) {
+        defenseBtnsHtml = `<span class="wor-chat-note wor-chat-note--warn">Rompeguardias: sin Parada</span>`;
+      } else if (isUnparryable) {
+        defenseBtnsHtml = `<span class="wor-chat-note wor-chat-note--warn">Trayectoria impredecible: sin Parada</span>`;
+      } else {
+        defenseBtnsHtml = `<button type="button" class="wor-chat-btn wor-chat-btn--parry" data-wings-chat-action="manualParry">Parada (+1d4 | 1 PA)</button>`;
       }
 
       const grazeBtnHtml = sys.archetype === "heavyHitter"
@@ -1029,12 +1330,12 @@ export class WingsActor extends Actor {
 
       const buttonsHtml = `<button type="button" class="wor-chat-btn wor-chat-btn--damage" data-wings-chat-action="rollDamage">
           Tirar Daño (${dmgFormula})
-        </button>${parryBtnHtml}${grazeBtnHtml}`;
+        </button>${defenseBtnsHtml}${grazeBtnHtml}${hitVitalityBtns}`;
 
       const statLabelNote = atkStatLabel ? ` <em>(${atkStatLabel})</em>` : "";
       const msg = await atkRoll.toMessage({
         speaker: ChatMessage.getSpeaker({ actor: this }),
-        flags: { "wings-of-relience": { attackPayload } },
+        flags: { "wings-of-relience": { attackPayload, ...extraFlags } },
         flavor: renderChatCard({
           title: `Tirada de Ataque: ${hitTitle}${statLabelNote}`,
           subtitle: paSubtitle,

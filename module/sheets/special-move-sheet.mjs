@@ -37,7 +37,7 @@ export class WingsSpecialMoveSheet extends HandlebarsApplicationMixin(ItemSheetV
     context.item = this.document;
     context.system = sys;
     context.isLibre = sys.moveType === "libre";
-    context.isTriggerVisible = sys.moveType === "reactivo" || sys.moveType === "libre" || activeCat === "contraataque";
+    context.isTriggerVisible = sys.moveType === "reactivo" || sys.moveType === "libre" || activeCat === "contraataque" || Boolean(sys.isConditional);
     context.hasMultiHit = (sys.hitCount || 1) > 1;
     context.maxSlots = maxSlots;
 

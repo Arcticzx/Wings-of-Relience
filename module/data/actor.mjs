@@ -91,6 +91,8 @@ export class WingsActorDataModel extends TypeDataModel {
         cancelNextFinisher: new BooleanField({ initial: false }),
         sprintBonus: new NumberField({ required: true, integer: true, min: 0, initial: 0 }),
         parriesThisRound: new NumberField({ required: true, integer: true, min: 0, initial: 0 }),
+        rushdownBonusReady: new BooleanField({ initial: false }),
+        lastComboActionKey: new StringField({ initial: "" }),
         attackStat: new StringField({ initial: "technique" }),
         lastRollFormula: new StringField({ initial: "" }),
         lastRollLabel: new StringField({ initial: "" })

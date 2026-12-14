@@ -2,6 +2,15 @@
 
 Todos los cambios relevantes de **The Wings of Relience** se documentan en este archivo.
 
+## [1.4.0] - 2026-12-14
+### Reglas Jugables Activas (v0.4)
+- **Parada con contra-reacción interactiva**: Al bloquear un ataque o usar Parada Manual, la tarjeta de chat ofrece botones directos para gastar 1 PA en `Lanzamiento` o `Ataque en Carrera`.
+- **Estado `derribado` en tiempo real**: `Lanzamiento` y la propiedad `Derribador` aplican automáticamente el estado `derribado` al objetivo al aplicar daño; `Lanzamiento` se bloquea contra objetivos ya derribados y `Patear el suelo` exige que el objetivo esté derribado.
+- **Tirada enfrentada interactiva de Command Grab (`Agarre`)**: Botones en el chat para resistir directamente con `Agilidad` o `Poder` frente a la tirada de ataque del agarrador, resolviendo éxito, fallo o empate.
+- **Subcategoría `Condicional` y advertencias de Tabla 2/3**: Selector `Subcategoría Condicional` en la hoja de Movimiento Especial (activa campo de gatillo y etiqueta `Condicional`), más avisos específicos para `Inofensivo`, `Defensa absoluta`, `Encadenable` en Command Grab, `Destino seguro`, `Doble Golpe`/`Tri-ataque`, `Rompeguardias` y `Área`/`Rango`.
+- **Perks numéricos activos y pasiva de combo**: Automatizados `+5` daño (`Potencia`, `Someter`, `Contraofensiva`), `+1` ataque (`Especialista en agarres`), `+1` Confianza al activar contraataque (`La Tortuga`), proyectiles imparables (`Trayectoria impredecible`), `+6` daño adicional en combos de 4+ golpes (`Experto en combos`), `+4` daño al superar Guardia por 4+ (`Golpes Demoledores`), `+2` al ataque tras completar combo en `Rushdown`, y aviso al repetir una acción con etiqueta `Combo`.
+- **Vitalidad interactiva**: Botones en chat para aplicar curación (`Vigor` y `Sanador`) y pérdida de HP (`Desgastante`).
+
 ## [1.3.0] - 2026-12-14
 ### Arquitectura Oficial Foundry V14 (inspirada en `dnd5e`)
 - Añadidos archivos índice (`_module.mjs`) en `module/data/`, `module/documents/`, `module/sheets/` y `module/hooks/`, exponiendo la API pública en `globalThis.wings`, `game.wings` y `CONFIG.WINGS`.

@@ -16,6 +16,7 @@ export function registerCombatHooks() {
           "system.combat.inCombo": false,
           "system.combat.comboHits": 0,
           "system.combat.cancelNextFinisher": false,
+          "system.combat.lastComboActionKey": "",
           "system.combat.sprintBonus": 0,
           "system.combat.parriesThisRound": 0
         });
@@ -41,6 +42,7 @@ export function registerCombatHooks() {
         "system.combat.inCombo": false,
         "system.combat.comboHits": 0,
         "system.combat.cancelNextFinisher": false,
+        "system.combat.lastComboActionKey": "",
         "system.combat.sprintBonus": 0
       });
     }
