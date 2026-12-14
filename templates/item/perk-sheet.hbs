@@ -1,0 +1,93 @@
+<div class="wor-item-sheet wor-perk-sheet">
+  <header class="wor-item-head">
+    <div class="wor-perk-head-row">
+      <div class="wor-perk-icon-box">
+        <img src="{{item.img}}" data-action="editImage" data-field="img" alt="{{item.name}}" title="Haz clic para cambiar el icono"/>
+      </div>
+      <div class="wor-perk-head-main">
+        <input class="wor-name" name="name" type="text" value="{{item.name}}" placeholder="Nombre del Perk"/>
+        <div class="wor-tags">
+          <span class="wor-tag">{{system.sourceLabel}}</span>
+          <span class="wor-tag">{{system.tierLabel}}</span>
+          {{#if system.repeatable}}<span class="wor-tag">Repetible (máx. {{system.maxStacks}})</span>{{/if}}
+          {{#if system.isAutomated}}<span class="wor-tag wor-tag--auto">Efecto automático</span>{{/if}}
+        </div>
+      </div>
+      <div class="wor-kpi">
+        <small>Costo</small>
+        <b>{{system.wingCost}}</b>
+        <span>Ala(s)</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="wor-item-body">
+    <section class="wor-sec">
+      <h3 class="wor-sec-title">Clasificación y Reglas</h3>
+      <div class="wor-grid-2">
+        <div>
+          <label class="wor-label">Categoría</label>
+          <select class="wor-select" name="system.category">
+            {{#each categoryOptions}}
+            <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+            {{/each}}
+          </select>
+        </div>
+
+        <div>
+          <label class="wor-label">Arquetipo</label>
+          <select class="wor-select" name="system.archetype">
+            {{#each archetypeOptions}}
+            <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+            {{/each}}
+          </select>
+        </div>
+
+        <div>
+          <label class="wor-label">Tier</label>
+          <select class="wor-select" name="system.tier">
+            {{#each tierOptions}}
+            <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+            {{/each}}
+          </select>
+        </div>
+
+        <div>
+          <label class="wor-label">Costo en Alas</label>
+          <input class="wor-input" type="number" name="system.wingCost" value="{{system.wingCost}}" min="0"/>
+        </div>
+
+        <div>
+          <label class="wor-label">Clave de Sistema (perkKey)</label>
+          <input class="wor-input" type="text" name="system.perkKey" value="{{system.perkKey}}" placeholder="Opcional (para automatización)"/>
+        </div>
+
+        <div>
+          <label class="wor-label">Máx. acumulaciones</label>
+          <input class="wor-input" type="number" name="system.maxStacks" value="{{system.maxStacks}}" min="1" max="99"/>
+        </div>
+
+        <div class="wor-full">
+          <label class="wor-check-row">
+            <input type="checkbox" name="system.repeatable" {{#if system.repeatable}}checked{{/if}}/>
+            <span>Permitir adquirir este perk múltiples veces</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="wor-sec">
+      <h3 class="wor-sec-title">Efecto y Descripción</h3>
+      <div class="wor-perk-fields">
+        <div>
+          <label class="wor-label">Resumen del Efecto Mecánico</label>
+          <input class="wor-input" type="text" name="system.effectSummary" value="{{system.effectSummary}}" placeholder="Ej: +25 HP máximos (automático) o bono táctico"/>
+        </div>
+        <div>
+          <label class="wor-label">Descripción Completa</label>
+          <textarea class="wor-textarea" name="system.description" rows="4" placeholder="Describe en detalle cómo y cuándo funciona este Perk...">{{system.description}}</textarea>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

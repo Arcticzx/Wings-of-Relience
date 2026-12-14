@@ -34,7 +34,7 @@ jobs:
       - name: Package system.zip
         run: |
           mkdir -p dist/wings-of-relience
-          cp -r system.json wings.mjs LICENSE README.md CHANGELOG.md lang module styles templates dist/wings-of-relience/
+          cp -r system.json wings.mjs LICENSE README.md CHANGELOG.md lang module packs styles templates dist/wings-of-relience/
           cd dist
           zip -r ../system.zip wings-of-relience
 

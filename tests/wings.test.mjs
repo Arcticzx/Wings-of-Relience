@@ -16,6 +16,7 @@ class MockArrayField extends MockField {
 }
 
 const initCallbacks = [];
+const readyCallbacks = [];
 const combatCallbacks = [];
 const chatRenderCallbacks = [];
 const registeredSheets = [];
@@ -45,6 +46,7 @@ globalThis.foundry = {
       ItemSheetV2: class ItemSheetV2 {}
     },
     api: {
+      ApplicationV2: class ApplicationV2 {},
       HandlebarsApplicationMixin: (Base) => class extends Base {}
     },
     apps: {
@@ -61,7 +63,10 @@ const settingsMeta = new Map();
 
 globalThis.CONFIG = { Actor: {}, Item: {}, Combat: {}, statusEffects: [] };
 globalThis.Hooks = {
-  once(ev, cb) { if (ev === "init") initCallbacks.push(cb); },
+  once(ev, cb) {
+    if (ev === "init") initCallbacks.push(cb);
+    if (ev === "ready") readyCallbacks.push(cb);
+  },
   on(ev, cb) {
     if (ev === "updateCombat") combatCallbacks.push(cb);
     if (ev === "renderChatMessageHTML") chatRenderCallbacks.push(cb);
@@ -94,10 +99,22 @@ globalThis.ChatMessage = {
   }
 };
 
+const mockPackFolders = [];
+const mockPackItems = [];
+const mockPerksPack = {
+  collection: "wings-of-relience.perks",
+  locked: true,
+  folders: mockPackFolders,
+  async configure({ locked }) { this.locked = locked; },
+  async getIndex() { return mockPackItems; },
+  async getDocuments() { return mockPackItems; }
+};
+
 globalThis.game = {
-  system: { id: "wings-of-relience", version: "1.3.0" },
+  system: { id: "wings-of-relience", version: "1.5.0" },
   user: { isGM: true, targets: new Set() },
   actors: actorRegistry,
+  packs: new Map([["wings-of-relience.perks", mockPerksPack]]),
   settings: {
     settings: settingsMeta,
     register(ns, key, cfg) {
@@ -178,7 +195,24 @@ function applyDotUpdate(obj, flat) {
   }
 }
 
-globalThis.Item = class Item {};
+globalThis.Folder = {
+  async createDocuments(docs) {
+    return docs.map((d, idx) => {
+      const f = { id: `folder_${mockPackFolders.length + idx}`, ...d };
+      mockPackFolders.push(f);
+      return f;
+    });
+  }
+};
+globalThis.Item = class Item {
+  static async createDocuments(docs) {
+    return docs.map((d, idx) => {
+      const created = { id: `pack_item_${mockPackItems.length + idx}`, uuid: `Compendium.wings-of-relience.perks.Item.${idx}`, ...d };
+      mockPackItems.push(created);
+      return created;
+    });
+  }
+};
 globalThis.Combat = class Combat {
   constructor(data = {}) {
     Object.assign(this, data);
@@ -196,10 +230,28 @@ globalThis.Actor = class Actor {
     this.statuses = new Set();
     this.isOwner = true;
     this.uuid = `Actor.${data.name}`;
+    if (this.system) this.system.parent = this;
     actorRegistry.set(this.uuid, this);
   }
   async update(flat) {
     applyDotUpdate(this, flat);
+    if (this.system.prepareDerivedData) this.system.prepareDerivedData();
+  }
+  async createEmbeddedDocuments(_type, docs) {
+    const created = [];
+    for (const d of docs) {
+      const id = `emb_${this.items.size + 1}`;
+      const sysData = d.type === "perk" ? new globalThis.CONFIG.Item.dataModels.perk(d.system) : d.system;
+      if (sysData?.prepareDerivedData) sysData.prepareDerivedData();
+      const itemObj = { id, ...d, system: sysData, parent: this };
+      this.items.set(id, itemObj);
+      created.push(itemObj);
+    }
+    if (this.system.prepareDerivedData) this.system.prepareDerivedData();
+    return created;
+  }
+  async deleteEmbeddedDocuments(_type, ids) {
+    for (const id of ids) this.items.delete(id);
     if (this.system.prepareDerivedData) this.system.prepareDerivedData();
   }
   async toggleStatusEffect(id, { active } = {}) {
@@ -214,7 +266,7 @@ const { WINGS_CONFIG } = mod;
 
 for (const cb of initCallbacks) cb();
 
-assert.equal(registeredSheets.length, 2);
+assert.equal(registeredSheets.length, 3);
 assert.equal(chatRenderCallbacks.length, 1);
 assert.equal(Object.keys(WINGS_CONFIG.archetypes).length, 7);
 assert.equal(Object.keys(WINGS_CONFIG.skills).length, 22);
@@ -281,7 +333,9 @@ function makeActor(name, archetype = "", attrOverrides = {}, extras = {}) {
     }
   });
   sys.prepareDerivedData();
-  return new WingsActorClass({ name, system: sys });
+  const actorInst = new WingsActorClass({ name, system: sys });
+  sys.prepareDerivedData();
+  return actorInst;
 }
 
 // 3. Proficiencias en habilidades
@@ -535,26 +589,72 @@ assert.equal(vitHero.system.resources.hp.value, 76);
 await WingsActorClass.applyHealingFromMessage(vitMsg); // +8 HP => 84
 assert.equal(vitHero.system.resources.hp.value, 84);
 
-// 11. Estructura de repositorio v1.4.0: manifiesto, idioma, estilos, plantillas sin <style> y 0 emojis
+// 11. Compendio y Tienda de Perks (v1.5.0)
+assert.ok(globalThis.wings.compendium);
+assert.ok(globalThis.wings.dataModels.WingsPerkDataModel);
+assert.ok(globalThis.wings.sheets.WingsPerkSheet);
+assert.ok(globalThis.wings.sheets.WingsPerkBrowser);
+
+const canonicalPerks = globalThis.wings.compendium.buildCanonicalPerkItems();
+assert.equal(canonicalPerks.length, 98, "Deben existir exactamente 98 perks canónicos (14 + 84)");
+assert.ok(canonicalPerks.every((p) => p.type === "perk" && p.system.perkKey && p.system.description));
+
+// Poblamiento automático del compendio en ready + idempotencia
+assert.equal(readyCallbacks.length, 1);
+const firstSync = await globalThis.wings.compendium.syncPerksCompendium();
+assert.equal(firstSync.created, 98);
+assert.equal(mockPerksPack.locked, true, "El compendio vuelve a quedar bloqueado tras poblarse");
+assert.equal(mockPackFolders.length, 8, "1 carpeta Generales + 7 carpetas de Arquetipo");
+const secondSync = await globalThis.wings.compendium.syncPerksCompendium();
+assert.equal(secondSync.created, 0, "Sincronización debe ser idempotente");
+
+const availablePerks = await globalThis.wings.compendium.getAvailablePerks();
+assert.equal(availablePerks.length, 98);
+
+// Compra directa con Alas, bloqueo sin Alas, bloqueo de duplicados y stack repetible
+const storeHero = makeActor("StoreHero", "grappler", { will: 2 }, { wings: 1 });
+const robustoData = availablePerks.find((p) => p.system.perkKey === "robusto");
+const boughtRobusto = await storeHero.addPerkFromData(robustoData, { spendWing: true });
+assert.ok(boughtRobusto);
+assert.equal(storeHero.system.progression.wings, 0, "Comprar Robusto debe descontar 1 Ala");
+assert.equal(storeHero.system.resources.hp.max, 145, "Perk embebido Robusto aplica +25 HP automáticamente");
+
+warnings.length = 0;
+const dupBlocked = await storeHero.addPerkFromData(robustoData, { spendWing: false });
+assert.equal(dupBlocked, null, "No se permite duplicar perk no repetible");
+assert.ok(warnings.some((w) => w.includes("Ya posees")));
+
+const pasoData = availablePerks.find((p) => p.system.perkKey === "pasoLigero");
+warnings.length = 0;
+const noWingBlocked = await storeHero.addPerkFromData(pasoData, { spendWing: true });
+assert.equal(noWingBlocked, null, "No se permite comprar sin Alas suficientes");
+assert.ok(warnings.some((w) => w.includes("Alas suficientes")));
+
+// 12. Estructura de repositorio v1.5.0: manifiesto, idioma, estilos, plantillas sin <style> y 0 emojis
 const sysJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "system.json"), "utf8"));
 const pkgJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "package.json"), "utf8"));
 const langJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "lang/es.json"), "utf8"));
 
-assert.equal(sysJson.version, "1.4.0");
-assert.equal(pkgJson.version, "1.4.0");
+assert.equal(sysJson.version, "1.5.0");
+assert.equal(pkgJson.version, "1.5.0");
 assert.equal(sysJson.initiative, "0");
+assert.ok(sysJson.documentTypes?.Item?.perk, "system.json debe registrar Item.perk");
+assert.ok(Array.isArray(sysJson.packs) && sysJson.packs.some((p) => p.name === "perks" && p.path === "packs/perks"));
+assert.ok(Array.isArray(sysJson.packFolders) && sysJson.packFolders.length >= 1);
 assert.ok(Array.isArray(sysJson.styles) && sysJson.styles.includes("styles/wings.css"));
 assert.ok(Array.isArray(sysJson.languages) && sysJson.languages.some((l) => l.path === "lang/es.json"));
 assert.ok(langJson?.TYPES?.Actor?.character);
 assert.ok(langJson?.TYPES?.Item?.specialMove);
+assert.ok(langJson?.TYPES?.Item?.perk);
 assert.ok(langJson?.WINGS?.Status?.Derribado);
 assert.ok(langJson?.WINGS?.Settings?.AutoGuard?.Name);
 
 assert.ok(!fs.existsSync(path.join(sysRoot, "templates/actor-sheet.hbs")), "Legacy actor-sheet.hbs debe haberse movido");
 assert.ok(!fs.existsSync(path.join(sysRoot, "templates/special-move-sheet.hbs")), "Legacy special-move-sheet.hbs debe haberse movido");
+assert.ok(fs.existsSync(path.join(sysRoot, "packs/perks/.gitkeep")));
 
 const actorTpl = fs.readFileSync(path.join(sysRoot, "templates/actor/actor-sheet.hbs"), "utf8");
-for (const expected of ['data-tab="character"', 'data-tab="actions"', 'data-tab="specials"', 'data-tab="skills"', 'data-tab="perks"', 'data-tab="biography"', "system.biography.height", "system.biography.nationality", "system.biography.backstory", "editSpecialImage", "Parada"]) {
+for (const expected of ['data-tab="character"', 'data-tab="actions"', 'data-tab="specials"', 'data-tab="skills"', 'data-tab="perks"', 'data-tab="biography"', "openPerkBrowser", "openPerkCompendium", "system.biography.height", "system.biography.nationality", "system.biography.backstory", "editSpecialImage", "Parada"]) {
   assert.ok(actorTpl.includes(expected), `templates/actor/actor-sheet.hbs falta ${expected}`);
 }
 
@@ -563,8 +663,18 @@ for (const expected of ['data-action="editImage"', 'data-field="img"', "system.c
   assert.ok(smTpl.includes(expected), `templates/item/special-move-sheet.hbs falta ${expected}`);
 }
 
+const perkTpl = fs.readFileSync(path.join(sysRoot, "templates/item/perk-sheet.hbs"), "utf8");
+for (const expected of ['data-action="editImage"', "system.category", "system.wingCost", "system.effectSummary", "system.description"]) {
+  assert.ok(perkTpl.includes(expected), `templates/item/perk-sheet.hbs falta ${expected}`);
+}
+
+const browserTpl = fs.readFileSync(path.join(sysRoot, "templates/apps/perk-browser.hbs"), "utf8");
+for (const expected of ["data-perk-search", "buyPerk", "addPerkFree", "openCompendium"]) {
+  assert.ok(browserTpl.includes(expected), `templates/apps/perk-browser.hbs falta ${expected}`);
+}
+
 const cssContent = fs.readFileSync(path.join(sysRoot, "styles/wings.css"), "utf8");
-for (const expected of [".application.wings.sheet .window-content", ".wor-sheet", ".wor-item-sheet", ".wor-chat-card", ".wor-cond-note", ".wor-chat-btn--followup", "#eab308", "#7e22ce"]) {
+for (const expected of [".application.wings.sheet .window-content", ".wor-sheet", ".wor-item-sheet", ".wor-perk-browser", ".wor-chat-card", ".wor-cond-note", ".wor-chat-btn--followup", "#eab308", "#7e22ce"]) {
   assert.ok(cssContent.includes(expected), `styles/wings.css falta ${expected}`);
 }
 
@@ -592,7 +702,9 @@ const filesToAudit = [
   path.join(sysRoot, "styles/wings.css"),
   ...collectFiles(path.join(sysRoot, "module"), [".mjs"]),
   path.join(sysRoot, "templates/actor/actor-sheet.hbs"),
-  path.join(sysRoot, "templates/item/special-move-sheet.hbs")
+  path.join(sysRoot, "templates/item/special-move-sheet.hbs"),
+  path.join(sysRoot, "templates/item/perk-sheet.hbs"),
+  path.join(sysRoot, "templates/apps/perk-browser.hbs")
 ];
 
 for (const filePath of filesToAudit) {
@@ -606,4 +718,4 @@ for (const filePath of filesToAudit) {
   }
 }
 
-console.log("ALL WINGS OF RELIENCE v1.4.0 CHECKS PASSED!");
+console.log("ALL WINGS OF RELIENCE v1.5.0 CHECKS PASSED!");

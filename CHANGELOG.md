@@ -2,6 +2,13 @@
 
 Todos los cambios relevantes de **The Wings of Relience** se documentan en este archivo.
 
+## [1.5.0] - 2026-12-14
+### Compendio y Tienda de Perks (estilo PF2E Feats)
+- **Perks como Ítems propios (`type: "perk"`)**: Añadido `WingsPerkDataModel` (`module/data/perk.mjs`) y hoja dedicada `WingsPerkSheet` (`templates/item/perk-sheet.hbs`).
+- **Compendio automático `wings-of-relience.perks`**: `module/compendium.mjs` puebla automáticamente los 98 perks canónicos (14 Generales + 84 de Arquetipo en carpetas) al iniciar el mundo como DJ (`Hooks.once("ready")`), sin archivos binarios en el repo.
+- **Tienda y Explorador de Perks (`WingsPerkBrowser`)**: Botón directo "Explorar y Comprar Perks" en la pestaña Perks del personaje con búsqueda en vivo, filtros por Arquetipo y Tier, resumen del efecto automático/táctico y compra en 1 clic (`Comprar (1 Ala)` o `Gratis`), además de soporte para arrastrar y soltar Perks desde el Compendio (`_onDropItem`).
+- **Compatibilidad total**: Los personajes existentes conservan sus perks legados en `system.perks` junto a los nuevos perks embebidos como Ítems (`activePerkKeys`).
+
 ## [1.4.0] - 2026-12-14
 ### Reglas Jugables Activas (v0.4)
 - **Parada con contra-reacción interactiva**: Al bloquear un ataque o usar Parada Manual, la tarjeta de chat ofrece botones directos para gastar 1 PA en `Lanzamiento` o `Ataque en Carrera`.

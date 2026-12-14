@@ -1,11 +1,12 @@
+import { AUTOMATED_PERK_EFFECTS, PERKS_PACK_ID } from "../compendium.mjs";
 import { WINGS_CONFIG } from "../config.mjs";
 import {
-  countPerk,
   formatSignedTerm,
   getArchetypeAttackDie,
   lookupPerkMetadata,
   normalizePropertyKey
 } from "../helpers.mjs";
+import { WingsPerkBrowser } from "./perk-browser.mjs";
 
 const { ActorSheetV2 } = foundry.applications.sheets;
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -40,7 +41,9 @@ export class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       deleteItem: WingsActorSheet.#onDeleteItem,
       addGimmick: WingsActorSheet.#onAddGimmick,
       removeGimmick: WingsActorSheet.#onRemoveGimmick,
-      addPerk: WingsActorSheet.#onAddPerk,
+      openPerkBrowser: WingsActorSheet.#onOpenPerkBrowser,
+      openPerkCompendium: WingsActorSheet.#onOpenPerkCompendium,
+      editPerkItem: WingsActorSheet.#onEditPerkItem,
       removePerk: WingsActorSheet.#onRemovePerk,
       claimWing: WingsActorSheet.#onClaimWing,
       addRupture: WingsActorSheet.#onAddRupture,
@@ -118,7 +121,8 @@ export class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         }
       : null;
 
-    const hasPunosVeloces = (sys.perks || []).includes("punosVeloces");
+    const activePerks = sys.activePerkKeys || sys.perks || [];
+    const hasPunosVeloces = activePerks.includes("punosVeloces");
     context.universalActions = Object.entries(WINGS_CONFIG.universalActions).map(([key, action]) => {
       const hasComboDiscount = sys.combat.inCombo && action.tags.includes("Combo");
       const effectiveCost = hasComboDiscount
@@ -188,35 +192,42 @@ export class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         };
       });
 
-    context.ownedPerks = (sys.perks || []).map((key, index) => {
+    const embeddedPerks = this.document.items
+      .filter((i) => i.type === "perk")
+      .map((item) => {
+        const pSys = item.system;
+        const autoSummary = pSys.effectSummary || AUTOMATED_PERK_EFFECTS[pSys.perkKey]?.effectSummary || "";
+        return {
+          itemId: item.id,
+          img: item.img || "icons/svg/upgrade.svg",
+          label: item.name,
+          source: pSys.sourceLabel || (pSys.category === "archetype" ? (WINGS_CONFIG.archetypes[pSys.archetype]?.label || pSys.archetype) : "General"),
+          tierLabel: pSys.tierLabel || (pSys.tier ? `Tier ${pSys.tier}` : "General"),
+          effectSummary: autoSummary,
+          isAutomated: Boolean(pSys.isAutomated || AUTOMATED_PERK_EFFECTS[pSys.perkKey]),
+          description: pSys.description || ""
+        };
+      });
+
+    const legacyPerks = (sys.perks || []).map((key, index) => {
       const meta = lookupPerkMetadata(key);
+      const autoSummary = AUTOMATED_PERK_EFFECTS[key]?.effectSummary || "";
       return {
-        index,
-        key,
+        legacyIndex: index,
+        img: "icons/svg/upgrade.svg",
         label: meta?.label || key,
         source: meta?.source || "General",
         tierLabel: meta?.tier ? `Tier ${meta.tier}` : "General",
+        effectSummary: autoSummary,
+        isAutomated: Boolean(autoSummary),
         description: meta?.description || ""
       };
     });
 
-    context.generalPerkOptions = Object.entries(WINGS_CONFIG.perks.general).map(([key, meta]) => ({
-      key,
-      label: meta.label
-    }));
+    context.ownedPerks = [...embeddedPerks, ...legacyPerks];
 
-    const archPerksMap = WINGS_CONFIG.perks.archetype[selectedArch] || {};
-    context.archetypePerkTiers = [1, 2, 3].map((tier) => ({
-      tier,
-      label: `Tier ${tier}`,
-      options: Object.entries(archPerksMap)
-        .filter(([, meta]) => meta.tier === tier)
-        .map(([key, meta]) => ({ key, label: meta.label }))
-    })).filter((g) => g.options.length > 0);
-
-    context.hasArchetypePerks = context.archetypePerkTiers.length > 0;
     context.canClaimWing = sys.progression.progress >= WINGS_CONFIG.combatRules.progressPerWing;
-    context.burlaGain = (sys.perks || []).includes("elHeroeDeLosNinos")
+    context.burlaGain = activePerks.includes("elHeroeDeLosNinos")
       ? WINGS_CONFIG.combatRules.burlaHeroeConfidenceGain
       : WINGS_CONFIG.combatRules.burlaConfidenceGain;
     context.combatRules = WINGS_CONFIG.combatRules;
@@ -235,7 +246,7 @@ export class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (data.system?.archetype !== undefined && data.system.archetype !== this.document.system.archetype) {
       const curPA = this.document.system.resources.pa;
       if (curPA.value === curPA.max) {
-        const hasEspiritu = (this.document.system.perks || []).includes("espirituDeLucha");
+        const hasEspiritu = (this.document.system.activePerkKeys || this.document.system.perks || []).includes("espirituDeLucha");
         data.system.resources = data.system.resources || {};
         data.system.resources.pa = data.system.resources.pa || {};
         data.system.resources.pa.value = WINGS_CONFIG.derivedStats.calcMaxPA(data.system.archetype, hasEspiritu);
@@ -377,40 +388,38 @@ export class WingsActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await this.document.update({ "system.gimmicks": current });
   }
 
-  static async #onAddPerk(event, target) {
-    const sourceType = target.dataset.perkSource;
-    const spendWing = target.dataset.spendWing === "true";
-    const selectName = sourceType === "archetype" ? "perkPickerArchetype" : "perkPickerGeneral";
-    const selectEl = this.element?.querySelector(`select[name="${selectName}"]`);
-    const perkKey = selectEl?.value;
-    if (!perkKey) return ui.notifications.warn("Selecciona un perk primero.");
-
-    const meta = lookupPerkMetadata(perkKey);
-    if (!meta) return;
-
-    const currentPerks = [...(this.document.system.perks || [])];
-    const existingCount = countPerk(currentPerks, perkKey);
-    if (!meta.repeatable && existingCount > 0) {
-      return ui.notifications.warn(`Ya posees el perk '${meta.label}'.`);
+  async _onDropItem(event, data) {
+    const item = typeof Item?.implementation?.fromDropData === "function"
+      ? await Item.implementation.fromDropData(data)
+      : (data?.uuid && typeof fromUuid === "function" ? await fromUuid(data.uuid) : null);
+    if (item?.type === "perk") {
+      if (item.parent?.uuid === this.document.uuid) return false;
+      return this.document.addPerkFromData(item, { spendWing: false });
     }
-    if (meta.maxStacks && existingCount >= meta.maxStacks) {
-      return ui.notifications.warn(`'${meta.label}' ya alcanzó su máximo de ${meta.maxStacks} veces.`);
-    }
+    return super._onDropItem?.(event, data);
+  }
 
-    const updateData = { "system.perks": [...currentPerks, perkKey] };
-    if (spendWing) {
-      const curWings = this.document.system.progression.wings || 0;
-      if (curWings < 1) {
-        return ui.notifications.warn("No tienes Alas disponibles para canjear este perk.");
-      }
-      updateData["system.progression.wings"] = curWings - 1;
-    }
+  static async #onOpenPerkBrowser() {
+    new WingsPerkBrowser({ actor: this.document }).render(true);
+  }
 
-    await this.document.update(updateData);
+  static async #onOpenPerkCompendium() {
+    const pack = game?.packs?.get?.(PERKS_PACK_ID);
+    if (pack?.render) pack.render(true);
+  }
+
+  static async #onEditPerkItem(event, target) {
+    const item = this.document.items.get(target.dataset.itemId);
+    if (item?.sheet) item.sheet.render(true);
   }
 
   static async #onRemovePerk(event, target) {
-    const idx = Number(target.dataset.index);
+    if (target.dataset.itemId) {
+      const item = this.document.items.get(target.dataset.itemId);
+      if (item) await item.delete();
+      return;
+    }
+    const idx = Number(target.dataset.legacyIndex ?? target.dataset.index);
     const current = [...(this.document.system.perks || [])];
     if (Number.isNaN(idx) || idx < 0 || idx >= current.length) return;
     current.splice(idx, 1);

@@ -2,7 +2,7 @@
   "id": "wings-of-relience",
   "title": "The Wings of Relience",
   "description": "Sistema de rol táctico estilo Beat'em up y Fighting Games.",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "license": "./LICENSE",
   "compatibility": {
     "minimum": "14",
@@ -34,9 +34,33 @@
     },
     "Item": {
       "specialMove": {},
+      "perk": {},
       "item": {}
     }
   },
+  "packs": [
+    {
+      "name": "perks",
+      "label": "Perks (Generales y Arquetipos)",
+      "path": "packs/perks",
+      "type": "Item",
+      "system": "wings-of-relience",
+      "ownership": {
+        "PLAYER": "OBSERVER",
+        "ASSISTANT": "OWNER"
+      }
+    }
+  ],
+  "packFolders": [
+    {
+      "name": "The Wings of Relience",
+      "sorting": "m",
+      "color": "#1e2530",
+      "packs": [
+        "perks"
+      ]
+    }
+  ],
   "grid": {
     "distance": 1,
     "units": "casillas"

@@ -1,3 +1,4 @@
+import * as compendium from "./module/compendium.mjs";
 import { WINGS_CONFIG } from "./module/config.mjs";
 import * as dataModels from "./module/data/_module.mjs";
 import * as documents from "./module/documents/_module.mjs";
@@ -17,6 +18,7 @@ export { WINGS_CONFIG };
 
 globalThis.wings = {
   config: WINGS_CONFIG,
+  compendium,
   dataModels,
   documents,
   sheets,
@@ -44,6 +46,7 @@ Hooks.once("init", () => {
   };
   CONFIG.Item.dataModels = {
     specialMove: dataModels.WingsSpecialMoveDataModel,
+    perk: dataModels.WingsPerkDataModel,
     item: dataModels.WingsSpecialMoveDataModel
   };
 
@@ -70,6 +73,17 @@ Hooks.once("init", () => {
     sheets.WingsSpecialMoveSheet,
     { types: ["specialMove"], makeDefault: true, label: "Movimiento Especial (Wings)" }
   );
+
+  foundry.applications.apps.DocumentSheetConfig.registerSheet(
+    Item,
+    "wings-of-relience",
+    sheets.WingsPerkSheet,
+    { types: ["perk"], makeDefault: true, label: "Perk (Wings)" }
+  );
+});
+
+Hooks.once("ready", () => {
+  compendium.syncPerksCompendium();
 });
 
 registerCombatHooks();

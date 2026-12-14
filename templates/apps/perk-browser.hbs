@@ -1,0 +1,89 @@
+<div class="wor-perk-browser">
+  <header class="wor-pb-head">
+    <div>
+      <h2 class="wor-pb-title">Catálogo de Perks · {{actorName}}</h2>
+      <p class="wor-pb-sub">
+        {{#if hasArchetype}}Arquetipo activo: <strong>{{archetypeLabel}}</strong>{{else}}Todos los arquetipos disponibles{{/if}}
+        · Mostrando <strong data-visible-count>{{visibleCount}}</strong> de {{totalCount}}
+      </p>
+    </div>
+    <div class="wor-pb-head-right">
+      {{#if hasActor}}
+      <div class="wor-pb-wings">
+        <small>Alas</small>
+        <b>{{wings}}</b>
+      </div>
+      {{/if}}
+      <button type="button" class="wor-pb-btn wor-pb-btn--light" data-action="openCompendium">Abrir Compendio</button>
+    </div>
+  </header>
+
+  <div class="wor-pb-controls">
+    <div class="wor-pb-search-row">
+      <input class="wor-pb-search" type="search" data-perk-search value="{{searchQuery}}" placeholder="Buscar perk por nombre, descripción o efecto..."/>
+    </div>
+    <div class="wor-pb-filters">
+      <div class="wor-pb-filter-group">
+        {{#each scopeFilters}}
+        <button type="button" class="wor-pb-pill {{#if active}}active{{/if}}" data-action="setScope" data-scope="{{id}}">{{label}}</button>
+        {{/each}}
+      </div>
+      <div class="wor-pb-filter-group">
+        {{#each tierFilters}}
+        <button type="button" class="wor-pb-pill {{#if active}}active{{/if}}" data-action="setTier" data-tier="{{id}}">{{label}}</button>
+        {{/each}}
+      </div>
+    </div>
+  </div>
+
+  <div class="wor-pb-list">
+    {{#if perks.length}}
+    <div class="wor-pb-grid">
+      {{#each perks}}
+      <article class="wor-pb-card {{#if isOwned}}is-owned{{/if}}" data-search="{{searchText}}" {{#if hiddenBySearch}}hidden{{/if}}>
+        <div class="wor-pb-card-top">
+          <img class="wor-pb-icon" src="{{img}}" alt="{{name}}"/>
+          <div class="wor-pb-card-info">
+            <h3 class="wor-pb-card-name">
+              {{#if uuid}}
+              <a data-action="openPerkSheet" data-uuid="{{uuid}}">{{name}}</a>
+              {{else}}
+              {{name}}
+              {{/if}}
+            </h3>
+            <div class="wor-pb-tags">
+              <span class="wor-pb-tag">{{sourceLabel}}</span>
+              <span class="wor-pb-tag">{{tierLabel}}</span>
+              {{#if isOwned}}<span class="wor-pb-tag wor-pb-tag--owned">Adquirido{{#if repeatable}} (×{{ownedCount}}){{/if}}</span>{{/if}}
+            </div>
+          </div>
+        </div>
+
+        {{#if effectSummary}}
+        <div class="wor-pb-effect">{{effectSummary}}</div>
+        {{/if}}
+
+        <p class="wor-pb-desc">{{description}}</p>
+
+        {{#if ../hasActor}}
+        <div class="wor-pb-card-foot">
+          {{#if canAdd}}
+          <button type="button" class="wor-pb-btn wor-pb-btn--buy" data-action="buyPerk" data-perk-idx="{{index}}" {{#unless canBuy}}disabled title="Necesitas {{wingCost}} Ala(s)"{{/unless}}>
+            Comprar ({{wingCost}} Ala)
+          </button>
+          <button type="button" class="wor-pb-btn wor-pb-btn--free" data-action="addPerkFree" data-perk-idx="{{index}}" title="Añadir gratis (creación o recompensa del DJ)">
+            Gratis
+          </button>
+          {{else}}
+          <span class="wor-pb-done-note">Ya adquirido{{#if repeatable}} (máx. alcanzado){{/if}}</span>
+          {{/if}}
+        </div>
+        {{/if}}
+      </article>
+      {{/each}}
+    </div>
+    {{else}}
+    <div class="wor-pb-empty">No hay perks que coincidan con el filtro seleccionado.</div>
+    {{/if}}
+  </div>
+</div>

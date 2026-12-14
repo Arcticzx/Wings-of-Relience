@@ -2,5 +2,7 @@ templates/actor-sheeddt.hbs
 templates/hoja-personaje.hbs
 dist/
 node_modules/
+packs/perks/*
+!packs/perks/.gitkeep
 .DS_Store
 Thumbs.db

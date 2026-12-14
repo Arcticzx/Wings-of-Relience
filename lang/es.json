@@ -6,6 +6,7 @@
     },
     "Item": {
       "specialMove": "Movimiento Especial",
+      "perk": "Perk",
       "item": "Objeto"
     }
   },
@@ -21,7 +22,8 @@
     },
     "Sheets": {
       "Actor": "Hoja de Personaje (Wings of Relience)",
-      "SpecialMove": "Movimiento Especial (Wings of Relience)"
+      "SpecialMove": "Movimiento Especial (Wings of Relience)",
+      "Perk": "Perk (Wings of Relience)"
     },
     "Status": {
       "Derribado": "Derribado",

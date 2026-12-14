@@ -412,44 +412,16 @@
 
         <div class="wor-sec">
           <div class="wor-sec-head">
-            <h3 class="wor-sec-title">Añadir Perks</h3>
+            <h3 class="wor-sec-title">Explorar y Comprar Perks</h3>
             <span class="wor-sec-sub">Inicio: 1 General + 1 de Arquetipo · Progresión: 1 Ala por Perk</span>
           </div>
-          <div class="wor-perk-pickers">
-            <div class="wor-perk-picker">
-              <label class="wor-field-label">Perks Generales</label>
-              <select class="wor-select" name="perkPickerGeneral">
-                <option value="">— Seleccionar Perk General —</option>
-                {{#each generalPerkOptions}}
-                <option value="{{key}}">{{label}}</option>
-                {{/each}}
-              </select>
-              <div class="wor-perk-btns">
-                <button type="button" class="wor-btn wor-btn--light wor-btn--sm" data-action="addPerk" data-perk-source="general" data-spend-wing="false">Añadir</button>
-                <button type="button" class="wor-btn wor-btn--primary wor-btn--sm" data-action="addPerk" data-perk-source="general" data-spend-wing="true">Canjear (1 Ala)</button>
-              </div>
-            </div>
-
-            <div class="wor-perk-picker">
-              <label class="wor-field-label">Perks de Arquetipo {{#if activeArchetype}}({{activeArchetype.label}}){{/if}}</label>
-              {{#if hasArchetypePerks}}
-              <select class="wor-select" name="perkPickerArchetype">
-                <option value="">— Seleccionar Perk de Arquetipo —</option>
-                {{#each archetypePerkTiers}}
-                <optgroup label="{{label}}">
-                  {{#each options}}
-                  <option value="{{key}}">{{label}}</option>
-                  {{/each}}
-                </optgroup>
-                {{/each}}
-              </select>
-              <div class="wor-perk-btns">
-                <button type="button" class="wor-btn wor-btn--light wor-btn--sm" data-action="addPerk" data-perk-source="archetype" data-spend-wing="false">Añadir</button>
-                <button type="button" class="wor-btn wor-btn--primary wor-btn--sm" data-action="addPerk" data-perk-source="archetype" data-spend-wing="true">Canjear (1 Ala)</button>
-              </div>
-              {{else}}
-              <div class="wor-empty">Selecciona un Arquetipo en la pestaña Personaje para ver sus Perks.</div>
-              {{/if}}
+          <div class="wor-perk-store-bar">
+            <p class="wor-perk-store-hint">
+              Abre el catálogo para revisar descripciones y efectos de todos los Perks, comprarlos directamente con tus Alas o arrastrarlos desde el Compendio.
+            </p>
+            <div class="wor-perk-store-actions">
+              <button type="button" class="wor-btn wor-btn--accent" data-action="openPerkBrowser">Explorar y Comprar Perks</button>
+              <button type="button" class="wor-btn wor-btn--light" data-action="openPerkCompendium">Abrir Compendio</button>
             </div>
           </div>
         </div>
@@ -462,17 +434,27 @@
           <div class="wor-list">
             {{#each ownedPerks}}
             <div class="wor-perk-item">
-              <div>
-                <strong>{{label}}</strong>
-                <span class="wor-tag" style="margin-left:6px;">{{source}} · {{tierLabel}}</span>
-                <p>{{description}}</p>
+              <div class="wor-perk-main">
+                <img class="wor-perk-thumb" src="{{img}}" alt="{{label}}"/>
+                <div>
+                  <div class="wor-perk-title-row">
+                    {{#if itemId}}
+                    <strong><a data-action="editPerkItem" data-item-id="{{itemId}}">{{label}}</a></strong>
+                    {{else}}
+                    <strong>{{label}}</strong>
+                    {{/if}}
+                    <span class="wor-tag">{{source}} · {{tierLabel}}</span>
+                    {{#if effectSummary}}<span class="wor-perk-auto-pill">{{effectSummary}}</span>{{/if}}
+                  </div>
+                  <p>{{description}}</p>
+                </div>
               </div>
-              <button type="button" class="wor-btn wor-btn--danger wor-btn--sm" data-action="removePerk" data-index="{{index}}" title="Quitar Perk">✕</button>
+              <button type="button" class="wor-btn wor-btn--danger wor-btn--sm" data-action="removePerk" {{#if itemId}}data-item-id="{{itemId}}"{{else}}data-legacy-index="{{legacyIndex}}"{{/if}} title="Quitar Perk">✕</button>
             </div>
             {{/each}}
           </div>
           {{else}}
-          <div class="wor-empty">Sin perks seleccionados todavía.</div>
+          <div class="wor-empty">Sin perks seleccionados todavía. Pulsa "Explorar y Comprar Perks" o arrastra uno desde el Compendio.</div>
           {{/if}}
         </div>
       </section>

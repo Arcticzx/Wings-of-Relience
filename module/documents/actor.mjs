@@ -1,6 +1,7 @@
 import { WINGS_CONFIG } from "../config.mjs";
 import { renderChatCard, renderTagsHtml } from "../chat.mjs";
 import {
+  countPerk,
   formatPoints,
   formatSignedTerm,
   getArchetypeAttackDie,
@@ -198,7 +199,7 @@ export class WingsActor extends Actor {
     }
 
     const archDie = action.archetypeDieKey ? getArchetypeAttackDie(sys.archetype, action.archetypeDieKey) : null;
-    const punosBonus = actionKey === "ligero" && (sys.perks || []).includes("punosVeloces") ? 2 : 0;
+    const punosBonus = actionKey === "ligero" && (sys.activePerkKeys || sys.perks || []).includes("punosVeloces") ? 2 : 0;
     const baseFlatDmg = action.dmgFlat(attrs) + punosBonus;
     const atkStatKey = sys.combat.attackStat || "technique";
     const baseAtkMod = attrs[atkStatKey]?.value ?? 0;
@@ -231,7 +232,7 @@ export class WingsActor extends Actor {
 
     const sys = this.system;
     const attrs = sys.attributes;
-    const perks = sys.perks || [];
+    const perks = sys.activePerkKeys || sys.perks || [];
     const mSys = item.system;
     const props = (mSys.properties || []).map(normalizePropertyKey);
     const propMap = WINGS_CONFIG.specialMoveProperties;
@@ -436,6 +437,60 @@ export class WingsActor extends Actor {
       selfCostPayload,
       vitalityButtonsHtml
     });
+  }
+
+  async addPerkFromData(perkData, { spendWing = false } = {}) {
+    const raw = typeof perkData?.toObject === "function" ? perkData.toObject() : perkData;
+    if (!raw) return null;
+
+    const pSys = raw.system || {};
+    const perkKey = pSys.perkKey || "";
+    const repeatable = Boolean(pSys.repeatable);
+    const maxStacks = pSys.maxStacks || 1;
+    const wingCost = pSys.wingCost ?? 1;
+
+    const existingPerks = this.system.activePerkKeys || this.system.perks || [];
+    if (perkKey) {
+      const existingCount = countPerk(existingPerks, perkKey);
+      if (!repeatable && existingCount > 0) {
+        ui.notifications.warn(`Ya posees el perk '${raw.name}'.`);
+        return null;
+      }
+      if (repeatable && existingCount >= maxStacks) {
+        ui.notifications.warn(`'${raw.name}' ya alcanzó su máximo de ${maxStacks} veces.`);
+        return null;
+      }
+    }
+
+    if (spendWing && wingCost > 0) {
+      const curWings = this.system.progression?.wings || 0;
+      if (curWings < wingCost) {
+        ui.notifications.warn("No tienes Alas suficientes para comprar este perk.");
+        return null;
+      }
+      await this.update({ "system.progression.wings": curWings - wingCost });
+    }
+
+    const cleanItemData = {
+      name: raw.name || "Nuevo Perk",
+      type: "perk",
+      img: raw.img || "icons/svg/upgrade.svg",
+      system: {
+        perkKey,
+        category: pSys.category || "general",
+        archetype: pSys.archetype || "",
+        tier: pSys.tier ?? 0,
+        repeatable,
+        maxStacks,
+        wingCost,
+        effectSummary: pSys.effectSummary || "",
+        isAutomated: Boolean(pSys.isAutomated),
+        description: pSys.description || ""
+      }
+    };
+
+    const created = await this.createEmbeddedDocuments("Item", [cleanItemData]);
+    return created?.[0] ?? null;
   }
 
   async useRuptureMove(index) {
@@ -821,7 +876,7 @@ export class WingsActor extends Actor {
   async useBurla() {
     const sys = this.system;
     const cost = WINGS_CONFIG.combatRules.burlaPACost;
-    const hasHeroe = (sys.perks || []).includes("elHeroeDeLosNinos");
+    const hasHeroe = (sys.activePerkKeys || sys.perks || []).includes("elHeroeDeLosNinos");
     const gain = hasHeroe
       ? WINGS_CONFIG.combatRules.burlaHeroeConfidenceGain
       : WINGS_CONFIG.combatRules.burlaConfidenceGain;
@@ -979,7 +1034,7 @@ export class WingsActor extends Actor {
       newComboHits = (sys.combat.comboHits || 0) + 1;
       if (isRemate) {
         isFinisherTriggered = true;
-        if ((sys.perks || []).includes("rush_expertoCombos") && newComboHits >= 4) {
+        if ((sys.activePerkKeys || sys.perks || []).includes("rush_expertoCombos") && newComboHits >= 4) {
           extraFinisherDamage = 6;
         }
         if (newComboHits >= rules.comboConfidenceThreshold) {
@@ -1101,7 +1156,7 @@ export class WingsActor extends Actor {
   }) {
     const sys = this.system;
     const attrs = sys.attributes;
-    const perks = sys.perks || [];
+    const perks = sys.activePerkKeys || sys.perks || [];
     const wasInCombo = sys.combat.inCombo;
 
     let comboResult = {

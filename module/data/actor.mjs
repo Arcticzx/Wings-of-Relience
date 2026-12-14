@@ -107,7 +107,15 @@ export class WingsActorDataModel extends TypeDataModel {
       }
     }
 
-    const perks = this.perks || [];
+    const itemPerkKeys = this.parent?.items
+      ? [...this.parent.items.values()]
+          .filter((i) => i.type === "perk")
+          .map((i) => i.system?.perkKey)
+          .filter(Boolean)
+      : [];
+    const legacyPerkKeys = Array.isArray(this.perks) ? this.perks : [];
+    const perks = [...itemPerkKeys, ...legacyPerkKeys];
+    this.activePerkKeys = perks;
     const hasRobusto = perks.includes("robusto");
     const hasPasoLigero = perks.includes("pasoLigero");
     const hasEspiritu = perks.includes("espirituDeLucha");

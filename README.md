@@ -31,13 +31,15 @@ Wings-of-Relience/
 ├── lang/                   # Localización (es.json)
 ├── module/
 │   ├── config.mjs          # WINGS_CONFIG y estados tácticos
+│   ├── compendium.mjs      # Siembra automática y lectura del Compendio de Perks
 │   ├── helpers.mjs         # Utilidades compartidas (balanceo, dados de arquetipo, perks)
 │   ├── chat.mjs            # Constructores de tarjetas de chat tácticas (.wor-chat-card)
 │   ├── settings.mjs        # Ajustes globales de mundo en Foundry VTT
-│   ├── data/               # TypeDataModel de Actores e Ítems (_module.mjs)
+│   ├── data/               # TypeDataModel de Actores, Movimientos Especiales y Perks (_module.mjs)
 │   ├── documents/          # WingsActor y WingsCombat (_module.mjs)
-│   ├── sheets/             # Hojas ApplicationV2: ActorSheetV2 e ItemSheetV2 (_module.mjs)
+│   ├── sheets/             # Hojas ApplicationV2 y Tienda de Perks (_module.mjs)
 │   └── hooks/              # Hooks de combate, chat HTML y macros Hotbar (_module.mjs)
+├── packs/                  # Definición del compendio `perks` (auto-poblado al iniciar el mundo)
 ├── styles/                 # Hoja de estilos global (wings.css)
 ├── templates/              # Plantillas Handlebars separadas por tipo de documento
 ├── tests/                  # Suite de pruebas unitarias en Node.js
