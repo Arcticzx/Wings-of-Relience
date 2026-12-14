@@ -1,0 +1,27 @@
+{
+  "TYPES": {
+    "Actor": {
+      "character": "Personaje",
+      "npc": "PNJ / Enemigo"
+    },
+    "Item": {
+      "specialMove": "Movimiento Especial",
+      "item": "Objeto"
+    }
+  },
+  "WINGS": {
+    "SystemTitle": "The Wings of Relience",
+    "Tabs": {
+      "Character": "Personaje",
+      "Actions": "Acciones",
+      "Specials": "Especiales",
+      "Skills": "Habilidades",
+      "Perks": "Perks",
+      "Biography": "Biografía"
+    },
+    "Sheets": {
+      "Actor": "Hoja de Personaje (Wings of Relience)",
+      "SpecialMove": "Movimiento Especial (Wings of Relience)"
+    }
+  }
+}

@@ -1,0 +1,135 @@
+<div class="wor-item-sheet">
+  <!-- CABECERA Y PORTADA -->
+  <header class="wor-item-head">
+    <div class="wor-cover-wrap">
+      <img class="wor-cover-img" src="{{item.img}}" data-action="editImage" data-field="img" alt="{{item.name}}" title="Haz clic para cambiar la portada"/>
+      <button type="button" class="wor-cover-btn" data-action="editImage" data-field="img">Cambiar portada</button>
+    </div>
+
+    <div class="wor-head-row">
+      <div>
+        <input class="wor-name" name="name" type="text" value="{{item.name}}" placeholder="Nombre del Movimiento Especial"/>
+        <div class="wor-tags">
+          {{#each system.computedTags as |tag|}}<span class="wor-tag">{{tag}}</span>{{/each}}
+        </div>
+      </div>
+      <div class="wor-kpi">
+        <small>Costo PA</small>
+        <b>{{system.paCost}} PA</b>
+        <span>{{#if isLibre}}Libre (0 PA){{else}}{{system.balance.label}}{{/if}}</span>
+      </div>
+      <div class="wor-kpi">
+        <small>Valor Base</small>
+        <b>{{system.damageBase}}</b>
+        <span>
+          {{#if system.isInofensivo}}Inofensivo{{else}}
+            {{#if system.isMultiple}}{{system.perHitDamageBase}} × 1d4{{else}}
+              {{#if hasMultiHit}}{{system.perHitDamageBase}} × {{system.hitCount}}{{else}}{{system.balance.attribute}}{{/if}}
+            {{/if}}
+          {{/if}}
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO -->
+  <div class="wor-item-body">
+
+    <!-- MEDIDOR DE BALANCEO -->
+    <section class="wor-sec">
+      <h3 class="wor-sec-title">Medidor de Balanceo</h3>
+      <div class="wor-meter">
+        {{#each balanceTiers}}
+        <div class="wor-tier {{#if active}}active{{/if}}">
+          <strong>{{label}} ({{range}})</strong>
+          <span>{{paCost}} PA · Base {{baseValue}}</span>
+          <span>{{attribute}}</span>
+        </div>
+        {{/each}}
+      </div>
+      <div class="wor-meter-meta">
+        <span>Suma de Propiedades: {{rawPointsFormatted}}{{#if system.balance.isClamped}} → Ajustado a {{clampedPointsFormatted}} (-3 a +3){{/if}}{{#if isLibre}} · Libre: 0 PA y mitad de valor base{{/if}}</span>
+        <span>Slots: {{system.properties.length}} / {{maxSlots}}</span>
+      </div>
+    </section>
+
+    {{#if system.validationWarnings.length}}
+    <div class="wor-warn">
+      {{#each system.validationWarnings}}
+      <div>AVISO: {{this}}</div>
+      {{/each}}
+    </div>
+    {{/if}}
+
+    <!-- TIPO Y CATEGORÍA -->
+    <section class="wor-sec">
+      <h3 class="wor-sec-title">Tipo de Acción y Categoría</h3>
+      <div class="wor-grid-2">
+        <div>
+          <label class="wor-label">Tipo de Acción</label>
+          <select class="wor-select" name="system.moveType">
+            {{#each moveTypeOptions}}
+            <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+            {{/each}}
+          </select>
+        </div>
+        <div>
+          <label class="wor-label">Categoría del Movimiento</label>
+          <select class="wor-select" name="system.category">
+            {{#each categoryOptions}}
+            <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+            {{/each}}
+          </select>
+        </div>
+        <div class="wor-full">
+          <p class="wor-hint">{{activeCategoryDesc}}</p>
+        </div>
+        {{#if isTriggerVisible}}
+        <div class="wor-full">
+          <label class="wor-label">Gatillo / Condición de Activación</label>
+          <input class="wor-input" type="text" name="system.trigger" value="{{system.trigger}}" placeholder="Ej: Al recibir un ataque cuerpo a cuerpo o al cumplirse una condición específica..."/>
+        </div>
+        {{/if}}
+      </div>
+    </section>
+
+    <!-- PROPIEDADES -->
+    <section class="wor-sec">
+      <h3 class="wor-sec-title">Propiedades (Máx. {{maxSlots}}{{#if isLibre}} por ser Libre{{/if}} · Máx. 2 iguales)</h3>
+      <div class="wor-slots">
+        {{#each propertySlots}}
+        <div class="wor-slot">
+          <label class="wor-label" style="margin:0;">Propiedad {{slotNumber}}</label>
+          <select class="wor-select" name="{{fieldName}}">
+            <option value="">— Ninguna —</option>
+            {{#each categories}}
+            <optgroup label="{{category}}">
+              {{#each options}}
+              <option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+              {{/each}}
+            </optgroup>
+            {{/each}}
+          </select>
+        </div>
+        {{/each}}
+      </div>
+
+      {{#if selectedPropertyDetails.length}}
+      <ul class="wor-prop-list">
+        {{#each selectedPropertyDetails}}
+        <li class="wor-prop-item">
+          <strong>{{label}} ({{points}})</strong> [{{category}}]: {{description}}
+        </li>
+        {{/each}}
+      </ul>
+      {{/if}}
+    </section>
+
+    <!-- DESCRIPCIÓN -->
+    <section class="wor-sec">
+      <h3 class="wor-sec-title">Descripción y Condiciones</h3>
+      <textarea class="wor-textarea" name="system.description" rows="3" placeholder="Describe el efecto, estética, fuentes cubiertas por Defensa Absoluta o condiciones de Destino Seguro...">{{system.description}}</textarea>
+    </section>
+
+  </div>
+</div>

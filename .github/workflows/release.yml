@@ -1,0 +1,49 @@
+name: System Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Read version from system.json
+        id: meta
+        run: |
+          VERSION=$(node -e "console.log(JSON.parse(require('fs').readFileSync('system.json', 'utf8')).version)")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Package system.zip
+        run: |
+          mkdir -p dist/wings-of-relience
+          cp -r system.json wings.mjs LICENSE README.md CHANGELOG.md lang module styles templates dist/wings-of-relience/
+          cd dist
+          zip -r ../system.zip wings-of-relience
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "The Wings of Relience ${{ steps.meta.outputs.tag }}"
+          generate_release_notes: true
+          files: |
+            system.json
+            system.zip

@@ -2,15 +2,31 @@
   "id": "wings-of-relience",
   "title": "The Wings of Relience",
   "description": "Sistema de rol táctico estilo Beat'em up y Fighting Games.",
-  "version": "1.1.0",
+  "version": "1.2.0",
+  "license": "./LICENSE",
   "compatibility": {
     "minimum": "14",
-    "verified": "14"
+    "verified": "14",
+    "maximum": "14"
   },
   "authors": [
-    { "name": "Arctic" }
+    {
+      "name": "Arctic"
+    }
   ],
-  "esmodules": ["wings.mjs"],
+  "esmodules": [
+    "wings.mjs"
+  ],
+  "styles": [
+    "styles/wings.css"
+  ],
+  "languages": [
+    {
+      "lang": "es",
+      "name": "Español",
+      "path": "lang/es.json"
+    }
+  ],
   "documentTypes": {
     "Actor": {
       "character": {},
@@ -30,5 +46,7 @@
   "secondaryTokenAttribute": "resources.pa",
   "url": "https://github.com/Arcticzx/Wings-of-Relience",
   "manifest": "https://raw.githubusercontent.com/Arcticzx/Wings-of-Relience/main/system.json",
-  "download": "https://github.com/Arcticzx/Wings-of-Relience/archive/refs/heads/main.zip"
+  "download": "https://github.com/Arcticzx/Wings-of-Relience/archive/refs/heads/main.zip",
+  "bugs": "https://github.com/Arcticzx/Wings-of-Relience/issues",
+  "changelog": "https://github.com/Arcticzx/Wings-of-Relience/blob/main/CHANGELOG.md"
 }

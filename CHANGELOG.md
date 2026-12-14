@@ -1,0 +1,29 @@
+# Changelog
+
+Todos los cambios relevantes de **The Wings of Relience** se documentan en este archivo.
+
+## [1.2.0] - 2026-12-14
+### Arquitectura y Repositorio
+- Reestructuración modular del código en `module/` (`config.mjs`, `helpers.mjs`, `data/`, `documents/`, `sheets/`, `hooks/`) manteniendo carga nativa ES Modules en Foundry V14 sin bundlers.
+- Extracción de estilos a `styles/wings.css` cargado globalmente mediante `system.json` (eliminando `<style>` embebido en plantillas `.hbs`).
+- Organización de plantillas en `templates/actor/` y `templates/item/`.
+- Añadidos `lang/es.json`, `LICENSE`, `package.json`, `tests/wings.test.mjs`, `.editorconfig`, `.gitattributes` y workflows de GitHub Actions (`ci.yml` y `release.yml`).
+- Ajuste de `.application.wings.sheet .window-content` para que la barra lateral encaje de borde a borde en Foundry V14.
+
+## [1.1.0] - 2026-12-13
+### Reglas y Hojas
+- Actualización completa al documento de reglas: combate por bandos sin iniciativa (`initiative: "0"`, recarga de PA al inicio de ronda), 7 arquetipos revisados, proficiencias en las 22 habilidades (`2d6` vs `2d6 + atributo`), Progresión `0-100` y Alas, Gimmicks, 14 Perks Generales + 84 Perks de Arquetipo, Movimientos de Ruptura y 4 categorías de Movimientos Especiales (`Contacto`, `Agarre`, `Proyectil`, `Contraataque`) con tipo `Libre` a `0 PA` y mitad de valor base.
+- Añadida pestaña de Biografía completa.
+- Rediseño de las hojas de Actor e Ítem con barra lateral fija, 6 pestañas y superficie clara legible.
+
+## [1.0.2] - 2026-12-13
+- Guardia automática al marcar Target y Parada/Parry manual desde el chat.
+- Recompensa automática de `+2` Confianza al reducir un enemigo a `0 HP`.
+- Colores de barras (PA amarillo, Confianza morado) y botones (Parada amarillo, Burla morado).
+- Portadas editables para Movimientos Especiales.
+
+## [1.0.1] - 2026-11-16
+- Separación de tirada de ataque y tirada/aplicación de daño mediante botones en el chat (`renderChatMessageHTML`).
+
+## [1.0.0] - 2026-11-14
+- Lanzamiento inicial para Foundry VTT v14 con `TypeDataModel`, `ActorSheetV2`, `ItemSheetV2`, 7 arquetipos, combos, confianza, 22 habilidades y Medidor de Balanceo.

@@ -1,0 +1,420 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const sysRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+class MockField {
+  constructor(opts = {}) { this.options = opts; }
+}
+class MockSchemaField extends MockField {
+  constructor(fields, opts = {}) { super(opts); this.fields = fields; }
+}
+class MockArrayField extends MockField {
+  constructor(element, opts = {}) { super(opts); this.element = element; }
+}
+
+const initCallbacks = [];
+const combatCallbacks = [];
+const chatRenderCallbacks = [];
+const registeredSheets = [];
+const warnings = [];
+const chatLog = [];
+const actorRegistry = new Map();
+let forcedRollValue = null;
+
+globalThis.foundry = {
+  abstract: {
+    TypeDataModel: class TypeDataModel {
+      constructor(data = {}) { Object.assign(this, data); }
+    }
+  },
+  data: {
+    fields: {
+      NumberField: MockField,
+      SchemaField: MockSchemaField,
+      StringField: MockField,
+      BooleanField: MockField,
+      ArrayField: MockArrayField
+    }
+  },
+  applications: {
+    sheets: {
+      ActorSheetV2: class ActorSheetV2 {},
+      ItemSheetV2: class ItemSheetV2 {}
+    },
+    api: {
+      HandlebarsApplicationMixin: (Base) => class extends Base {}
+    },
+    apps: {
+      DocumentSheetConfig: {
+        registerSheet: (...args) => { registeredSheets.push(args); }
+      }
+    }
+  }
+};
+
+globalThis.CONFIG = { Actor: {}, Item: {} };
+globalThis.Hooks = {
+  once(ev, cb) { if (ev === "init") initCallbacks.push(cb); },
+  on(ev, cb) {
+    if (ev === "updateCombat") combatCallbacks.push(cb);
+    if (ev === "renderChatMessageHTML") chatRenderCallbacks.push(cb);
+  }
+};
+globalThis.ui = { notifications: { warn: (msg) => warnings.push(msg) } };
+
+class MockChatMessage {
+  constructor(data) {
+    Object.assign(this, data);
+    this.flags = data.flags || {};
+    this.isOwner = true;
+  }
+  getFlag(scope, key) {
+    return this.flags?.[scope]?.[key];
+  }
+  async setFlag(scope, key, val) {
+    this.flags[scope] = this.flags[scope] || {};
+    this.flags[scope][key] = val;
+  }
+}
+
+globalThis.ChatMessage = {
+  getSpeaker: ({ actor }) => ({ alias: actor.name }),
+  create: async (data) => {
+    const msg = new MockChatMessage({ type: "create", ...data });
+    chatLog.push(msg);
+    return msg;
+  }
+};
+
+globalThis.game = {
+  user: { isGM: true, targets: new Set() },
+  actors: actorRegistry
+};
+globalThis.canvas = { tokens: { controlled: [] } };
+globalThis.fromUuid = async (uuid) => actorRegistry.get(uuid) || null;
+
+function evalSimpleDice(expr) {
+  let total = 0;
+  const dice = [];
+  const clean = expr.replace(/\s+/g, "");
+  const tokens = clean.match(/[+-]?[^+-]+/g) || [];
+  for (const tok of tokens) {
+    const m = tok.match(/^([+-]?)(\d+)d(\d+)$/i);
+    if (m) {
+      const sign = m[1] === "-" ? -1 : 1;
+      const count = Number(m[2]);
+      const faces = Number(m[3]);
+      const results = [];
+      for (let i = 0; i < count; i += 1) {
+        const val = forcedRollValue !== null ? Math.min(faces, forcedRollValue) : Math.ceil(faces / 2);
+        results.push({ result: val });
+        total += sign * val;
+      }
+      dice.push({ faces, results });
+    } else {
+      total += Number(tok);
+    }
+  }
+  return { total, dice };
+}
+
+globalThis.Roll = class Roll {
+  constructor(formula, data = {}) {
+    let resolved = formula;
+    for (const [k, v] of Object.entries(data)) {
+      resolved = resolved.replaceAll(`@${k}`, String(v));
+    }
+    this.formula = resolved;
+  }
+  async evaluate() {
+    const res = evalSimpleDice(this.formula);
+    this.total = res.total;
+    this.dice = res.dice;
+    return this;
+  }
+  async toMessage(opts = {}) {
+    const msg = new MockChatMessage({
+      type: "roll",
+      formula: this.formula,
+      total: this.total,
+      ...opts
+    });
+    chatLog.push(msg);
+    return msg;
+  }
+};
+
+function applyDotUpdate(obj, flat) {
+  for (const [k, v] of Object.entries(flat)) {
+    const parts = k.split(".");
+    let cur = obj;
+    for (let i = 0; i < parts.length - 1; i += 1) {
+      cur = cur[parts[i]];
+    }
+    cur[parts[parts.length - 1]] = v;
+  }
+}
+
+globalThis.Item = class Item {};
+globalThis.Actor = class Actor {
+  constructor(data) {
+    Object.assign(this, data);
+    this.items = new Map();
+    this.isOwner = true;
+    this.uuid = `Actor.${data.name}`;
+    actorRegistry.set(this.uuid, this);
+  }
+  async update(flat) {
+    applyDotUpdate(this, flat);
+    if (this.system.prepareDerivedData) this.system.prepareDerivedData();
+  }
+};
+
+const mod = await import(new URL("../wings.mjs", import.meta.url).href);
+const { WINGS_CONFIG } = mod;
+
+for (const cb of initCallbacks) cb();
+
+assert.equal(registeredSheets.length, 2);
+assert.equal(chatRenderCallbacks.length, 1);
+assert.equal(Object.keys(WINGS_CONFIG.archetypes).length, 7);
+assert.equal(Object.keys(WINGS_CONFIG.skills).length, 22);
+assert.equal(Object.keys(WINGS_CONFIG.perks.general).length, 14);
+
+// 1. Verificar que los 7 arquetipos tengan exactamente 12 perks (4 por tier x 3 tiers)
+for (const [archKey, perkSet] of Object.entries(WINGS_CONFIG.perks.archetype)) {
+  const list = Object.values(perkSet);
+  assert.equal(list.length, 12, `${archKey} debe tener 12 perks`);
+  assert.equal(list.filter((p) => p.tier === 1).length, 4);
+  assert.equal(list.filter((p) => p.tier === 2).length, 4);
+  assert.equal(list.filter((p) => p.tier === 3).length, 4);
+}
+
+// 2. Verificar dados actualizados de arquetipos y acciones universales
+assert.equal(WINGS_CONFIG.archetypes.rushdown.dice.ligero, 8);
+assert.equal(WINGS_CONFIG.archetypes.grappler.dice.medio, 6);
+assert.equal(WINGS_CONFIG.archetypes.footsies.dice.medio, 8);
+assert.equal(WINGS_CONFIG.universalActions.contraataque, undefined, "Contraataque no debe existir en acciones universales");
+
+const ActorModel = globalThis.CONFIG.Actor.dataModels.character;
+const SpecialModel = globalThis.CONFIG.Item.dataModels.specialMove;
+const WingsActorClass = globalThis.CONFIG.Actor.documentClass;
+
+function makeActor(name, archetype = "", attrOverrides = {}, extras = {}) {
+  const skillProfs = {};
+  for (const k of Object.keys(WINGS_CONFIG.skills)) {
+    skillProfs[k] = Boolean(extras.skillProficiencies?.[k]);
+  }
+  const sys = new ActorModel({
+    archetype,
+    attributes: {
+      might: { value: attrOverrides.might ?? 2, label: "Poder" },
+      agility: { value: attrOverrides.agility ?? 2, label: "Agilidad" },
+      technique: { value: attrOverrides.technique ?? 2, label: "Técnica" },
+      will: { value: attrOverrides.will ?? 2, label: "Voluntad" },
+      wits: { value: attrOverrides.wits ?? 2, label: "Intelecto" },
+      presence: { value: attrOverrides.presence ?? 0, label: "Presencia" }
+    },
+    skillProficiencies: skillProfs,
+    resources: {
+      hp: { value: 100 + ((attrOverrides.will ?? 2) * 10), max: 100 + ((attrOverrides.will ?? 2) * 10) },
+      pa: { value: archetype === "shoto" ? 9 : 8, max: archetype === "shoto" ? 9 : 8 },
+      confidence: { value: extras.confidence ?? 0, max: 10 }
+    },
+    progression: { progress: extras.progress ?? 0, wings: extras.wings ?? 0 },
+    gimmicks: extras.gimmicks ?? [],
+    perks: extras.perks ?? [],
+    ruptureMoves: extras.ruptureMoves ?? [],
+    biography: {
+      height: "1.80m", weight: "75kg", age: "25", gender: "Él",
+      nationality: "Firenthyz", origin: "Distrito Platino", affiliation: "",
+      appearance: "", backstory: "Historia...", personality: "", notes: ""
+    },
+    combat: {
+      inCombo: false,
+      comboHits: 0,
+      cancelNextFinisher: false,
+      sprintBonus: 0,
+      parriesThisRound: 0,
+      attackStat: "technique",
+      lastRollFormula: "",
+      lastRollLabel: ""
+    }
+  });
+  sys.prepareDerivedData();
+  return new WingsActorClass({ name, system: sys });
+}
+
+// 3. Proficiencias en habilidades
+const hero = makeActor("Hero", "shoto", { agility: 4, wits: 4, technique: 4 }, {
+  skillProficiencies: { acrobacias: true }
+});
+assert.equal(hero.system.derived.maxSkills, 6);
+assert.equal(hero.system.derived.maxSpecialMoves, 5);
+chatLog.length = 0;
+await hero.rollSkill("acrobacias");
+assert.equal(chatLog.at(-1).formula, "2d6 + 4");
+await hero.rollSkill("sigilo");
+assert.equal(chatLog.at(-1).formula, "2d6");
+
+// 4. Efectos automáticos de Perks
+const perkHero = makeActor("PerkHero", "grappler", { will: 4, agility: 1, might: 3 }, {
+  perks: ["robusto", "pasoLigero", "espirituDeLucha", "construidoDiferente", "escudero", "reflejos", "elHeroeDeLosNinos", "aprendizaje", "audaz", "polifacetico"]
+});
+assert.equal(perkHero.system.resources.hp.max, 165);
+assert.equal(perkHero.system.resources.pa.max, 9);
+assert.equal(perkHero.system.derived.vm, 5);
+assert.equal(perkHero.system.derived.mt, 6);
+assert.equal(perkHero.system.derived.parryDie, "1d6");
+assert.equal(perkHero.system.derived.parryBonus, 1);
+assert.equal(perkHero.system.derived.maxSpecialMoves, 5);
+assert.equal(perkHero.system.derived.maxRuptureMoves, 3);
+await perkHero.useBurla();
+assert.equal(perkHero.system.resources.confidence.value, 2);
+
+// 5. Guardia automática + Parada manual + pasiva Counter/Reversal
+const attacker = makeActor("Attacker", "rushdown", { agility: 2, technique: 2, might: 3 });
+const counterDef = makeActor("CounterDef", "counter", { technique: 2, will: 2 });
+globalThis.game.user.targets = new Set([{ actor: counterDef }]);
+
+const atk1 = await attacker.useUniversalAction("ligero");
+assert.ok(atk1.flavor.includes("Guardia automática"));
+assert.ok(atk1.flavor.includes("Parada (+1d4 | 1 PA)"));
+const parry1 = await WingsActorClass.rollManualParryFromMessage(atk1);
+assert.ok(parry1.flavor.includes("PARADA EXITOSA"));
+assert.equal(counterDef.system.resources.confidence.value, 0);
+await WingsActorClass.rollManualParryFromMessage(atk1);
+assert.equal(counterDef.system.resources.confidence.value, 1);
+
+// 6. +2 Confianza al bajar rival a 0 HP
+await WingsActorClass.applyDamageToTargets({
+  damage: 200,
+  ignoreMT: true,
+  sourceName: "Finisher",
+  attackerUuid: attacker.uuid
+});
+assert.equal(counterDef.system.resources.hp.value, 0);
+assert.equal(attacker.system.resources.confidence.value, 2);
+
+// 7. Categorías de Movimientos Especiales
+const smLibre = new SpecialModel({ moveType: "libre", category: "contacto", properties: [] });
+smLibre.prepareDerivedData();
+assert.equal(smLibre.paCost, 0);
+assert.equal(smLibre.damageBase, 9);
+assert.equal(smLibre.balance.attribute, "Agilidad o Poder");
+
+const smGrab = new SpecialModel({ moveType: "inmediato", category: "agarre", properties: ["derribador"] });
+smGrab.prepareDerivedData();
+assert.equal(smGrab.paCost, 3);
+const grappler = makeActor("Grappler", "grappler", { might: 4 });
+grappler.items.set("g1", { id: "g1", name: "Suplex Platino", img: "custom/suplex.png", type: "specialMove", system: smGrab });
+const grabMsg = await grappler.useSpecialMove("g1");
+assert.ok(grabMsg.flavor.includes("custom/suplex.png"));
+assert.ok(!grabMsg.flavor.includes("manualParry"));
+assert.equal(grabMsg.getFlag("wings-of-relience", "attackPayload").dmgFormula, "1d12 + 24");
+
+const smCounter = new SpecialModel({ moveType: "reactivo", category: "contraataque", properties: ["contragolpe"] });
+smCounter.prepareDerivedData();
+grappler.items.set("c1", { id: "c1", name: "Contra", img: "icons/svg/item-bag.svg", type: "specialMove", system: smCounter });
+const paBefore = grappler.system.resources.pa.value;
+forcedRollValue = 2;
+const counterFailMsg = await grappler.useSpecialMove("c1");
+forcedRollValue = null;
+assert.equal(grappler.system.resources.pa.value, paBefore);
+assert.ok(counterFailMsg.flavor.includes("no se activa"));
+
+const smBadProj = new SpecialModel({ moveType: "inmediato", category: "proyectil", properties: ["combeable"] });
+smBadProj.prepareDerivedData();
+assert.ok(smBadProj.validationWarnings.some((w) => w.includes("Rango")));
+assert.ok(smBadProj.validationWarnings.some((w) => w.includes("Encadenable")));
+
+const smNewProps = new SpecialModel({ moveType: "inmediato", category: "contacto", properties: ["multiple", "disruptor", "reflector"] });
+smNewProps.prepareDerivedData();
+assert.equal(smNewProps.paCost, 2);
+assert.equal(smNewProps.isMultiple, true);
+assert.equal(smNewProps.perHitDamageBase, 9);
+
+// 8. Movimientos de Ruptura y recarga por ronda
+const rupHero = makeActor("RupHero", "shoto", {}, {
+  confidence: 4,
+  ruptureMoves: [{ name: "Alas del Alba", confidenceCost: 3, trigger: "", description: "Ataque definitivo" }]
+});
+await rupHero.useRuptureMove(0);
+assert.equal(rupHero.system.resources.confidence.value, 1);
+
+await combatCallbacks[0]({ combatants: [{ actor: attacker }, { actor: counterDef }] }, { round: 2 });
+assert.equal(attacker.system.resources.pa.value, 8);
+assert.equal(counterDef.system.resources.pa.value, 8);
+assert.equal(counterDef.system.combat.parriesThisRound, 0);
+assert.equal(attacker.system.resources.confidence.value, 2);
+
+// 9. Estructura de repositorio v1.2.0: manifiesto, idioma, estilos, plantillas sin <style> y 0 emojis
+const sysJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "system.json"), "utf8"));
+const pkgJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "package.json"), "utf8"));
+const langJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "lang/es.json"), "utf8"));
+
+assert.equal(sysJson.version, "1.2.0");
+assert.equal(pkgJson.version, "1.2.0");
+assert.equal(sysJson.initiative, "0");
+assert.ok(Array.isArray(sysJson.styles) && sysJson.styles.includes("styles/wings.css"));
+assert.ok(Array.isArray(sysJson.languages) && sysJson.languages.some((l) => l.path === "lang/es.json"));
+assert.ok(langJson?.TYPES?.Actor?.character);
+assert.ok(langJson?.TYPES?.Item?.specialMove);
+
+assert.ok(!fs.existsSync(path.join(sysRoot, "templates/actor-sheet.hbs")), "Legacy actor-sheet.hbs debe haberse movido");
+assert.ok(!fs.existsSync(path.join(sysRoot, "templates/special-move-sheet.hbs")), "Legacy special-move-sheet.hbs debe haberse movido");
+
+const actorTpl = fs.readFileSync(path.join(sysRoot, "templates/actor/actor-sheet.hbs"), "utf8");
+for (const expected of ['data-tab="character"', 'data-tab="actions"', 'data-tab="specials"', 'data-tab="skills"', 'data-tab="perks"', 'data-tab="biography"', "system.biography.height", "system.biography.nationality", "system.biography.backstory", "editSpecialImage", "Parada"]) {
+  assert.ok(actorTpl.includes(expected), `templates/actor/actor-sheet.hbs falta ${expected}`);
+}
+
+const smTpl = fs.readFileSync(path.join(sysRoot, "templates/item/special-move-sheet.hbs"), "utf8");
+for (const expected of ['data-action="editImage"', 'data-field="img"', "system.category", "{{attribute}}"]) {
+  assert.ok(smTpl.includes(expected), `templates/item/special-move-sheet.hbs falta ${expected}`);
+}
+
+const cssContent = fs.readFileSync(path.join(sysRoot, "styles/wings.css"), "utf8");
+for (const expected of [".application.wings.sheet .window-content", ".wor-sheet", ".wor-item-sheet", "#eab308", "#7e22ce"]) {
+  assert.ok(cssContent.includes(expected), `styles/wings.css falta ${expected}`);
+}
+
+function collectFiles(dir, exts) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...collectFiles(full, exts));
+    } else if (exts.some((ext) => entry.name.endsWith(ext))) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+const filesToAudit = [
+  path.join(sysRoot, "system.json"),
+  path.join(sysRoot, "package.json"),
+  path.join(sysRoot, "wings.mjs"),
+  path.join(sysRoot, "lang/es.json"),
+  path.join(sysRoot, "styles/wings.css"),
+  ...collectFiles(path.join(sysRoot, "module"), [".mjs"]),
+  path.join(sysRoot, "templates/actor/actor-sheet.hbs"),
+  path.join(sysRoot, "templates/item/special-move-sheet.hbs")
+];
+
+for (const filePath of filesToAudit) {
+  const content = fs.readFileSync(filePath, "utf8");
+  const emojis = content.match(/[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F]/gu);
+  assert.equal(emojis, null, `${path.relative(sysRoot, filePath)} no debe contener emojis`);
+  if (filePath.endsWith(".hbs")) {
+    assert.ok(!content.includes("selectOptions"), `${filePath} no debe usar selectOptions`);
+    assert.ok(!/<form[\s>]/i.test(content), `${filePath} no debe tener <form> anidado`);
+    assert.ok(!/<style[\s>]/i.test(content), `${filePath} no debe contener <style> inline`);
+  }
+}
+
+console.log("ALL WINGS OF RELIENCE v1.2.0 CHECKS PASSED!");
