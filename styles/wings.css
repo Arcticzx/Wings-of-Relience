@@ -5,7 +5,7 @@
 
 .directory-item.actor {
   content-visibility: auto;
-  contain-intrinsic-size: 50px;
+  contain-intrinsic-size: auto 50px;
 }
 
 /* ============================================================================
@@ -51,11 +51,13 @@
   font: 400 13px/1.4 var(--body-font);
   background: var(--surface);
 }
-.wor-sheet *, .wor-sheet *::before, .wor-sheet *::after { box-sizing: border-box; }
-.wor-sheet input, .wor-sheet select, .wor-sheet textarea, .wor-sheet button {
+.wor-sheet .wor-input, .wor-sheet .wor-select, .wor-sheet .wor-textarea, .wor-sheet .wor-btn,
+.wor-sheet .wor-sb-num, .wor-sheet .wor-char-name, .wor-sheet .wor-wings-input,
+.wor-sheet .wor-xp-input, .wor-sheet .wor-attr-input, .wor-sheet .wor-reset-btn,
+.wor-sheet .wor-attr-btn, .wor-sheet .wor-skill-btn, .wor-sheet .wor-cover-edit {
   margin: 0; height: auto; box-shadow: none; text-shadow: none; font-family: inherit;
 }
-.wor-sheet label { margin: 0; color: inherit; }
+.wor-sheet .wor-field-label, .wor-sheet .wor-combo-box { margin: 0; color: inherit; }
 
 /* ───────── BARRA LATERAL PERSISTENTE ───────── */
 .wor-sheet .wor-sidebar {
@@ -497,8 +499,8 @@
   font: 400 13px/1.4 var(--body-font);
   background: var(--surface);
 }
-.wor-item-sheet *, .wor-item-sheet *::before, .wor-item-sheet *::after { box-sizing: border-box; }
-.wor-item-sheet input, .wor-item-sheet select, .wor-item-sheet textarea, .wor-item-sheet button {
+.wor-item-sheet .wor-input, .wor-item-sheet .wor-select, .wor-item-sheet .wor-textarea,
+.wor-item-sheet .wor-name, .wor-item-sheet .wor-cover-btn {
   margin: 0; height: auto; box-shadow: none; text-shadow: none; font-family: inherit;
 }
 
@@ -870,9 +872,6 @@
   color: var(--ink);
   color-scheme: light;
   font: 400 13px/1.4 var(--body-font);
-}
-.wor-perk-browser *, .wor-perk-browser *::before, .wor-perk-browser *::after {
-  box-sizing: border-box;
 }
 .wor-perk-browser .wor-pb-head {
   display: flex;

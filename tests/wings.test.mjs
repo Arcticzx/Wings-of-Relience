@@ -804,6 +804,9 @@ for (const expected of ["data-perk-search", "buyPerk", "addPerkFree", "openCompe
 
 const cssContent = fs.readFileSync(path.join(sysRoot, "styles/wings.css"), "utf8");
 assert.ok(!cssContent.includes("@import url("), "styles/wings.css no debe incluir @import externo bloqueante");
+assert.ok(!cssContent.includes(".wor-sheet *"), "styles/wings.css no debe usar selector universal .wor-sheet *");
+assert.ok(!cssContent.includes(".wor-item-sheet *"), "styles/wings.css no debe usar selector universal .wor-item-sheet *");
+assert.ok(!cssContent.includes(".wor-perk-browser *"), "styles/wings.css no debe usar selector universal .wor-perk-browser *");
 for (const expected of [".application.wings.sheet .window-content", ".directory-item.actor", ".wor-sheet", ".wor-item-sheet", ".wor-perk-browser", ".wor-prop-dialog", ".wor-prop-dialog .wor-prop-picker", "color: #171d27;", ".wor-chat-card", ".wor-cond-note", ".wor-chat-btn--followup", "#eab308", "#7e22ce"]) {
   assert.ok(cssContent.includes(expected), `styles/wings.css falta ${expected}`);
 }
