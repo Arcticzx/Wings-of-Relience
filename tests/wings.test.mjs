@@ -76,6 +76,7 @@ globalThis.foundry = {
 };
 
 const hotbarCallbacks = [];
+const actorDirCallbacks = [];
 const settingsStore = new Map();
 const settingsMeta = new Map();
 
@@ -89,6 +90,7 @@ globalThis.Hooks = {
     if (ev === "updateCombat") combatCallbacks.push(cb);
     if (ev === "renderChatMessageHTML") chatRenderCallbacks.push(cb);
     if (ev === "hotbarDrop") hotbarCallbacks.push(cb);
+    if (ev === "renderActorDirectory") actorDirCallbacks.push(cb);
   }
 };
 globalThis.ui = { notifications: { warn: (msg) => warnings.push(msg) } };
@@ -129,7 +131,7 @@ const mockPerksPack = {
 };
 
 globalThis.game = {
-  system: { id: "wings-of-relience", version: "1.4.1" },
+  system: { id: "wings-of-relience", version: "1.4.2" },
   user: { id: "gm1", isGM: true, targets: new Set() },
   actors: actorRegistry,
   scenes: [],
@@ -735,13 +737,34 @@ assert.equal(placedSceneToken.bar1.attribute, "resources.hp");
 assert.equal(placedSceneToken.bar2.attribute, "resources.pa");
 globalThis.game.scenes = [];
 
-// 12. Estructura de repositorio v0.4.1 (Manifiesto Foundry 1.4.1): manifiesto, idioma, estilos, plantillas sin <style> y 0 emojis
+// 11d. Bloqueo de Rango por categoría (Contacto solo Rango 2; Agarre sin Rango), tags sin duplicar y rendimiento (v0.4.2)
+const { isPropertyAllowedForCategory } = globalThis.wings.helpers;
+assert.equal(isPropertyAllowedForCategory("rango2", "contacto"), true);
+assert.equal(isPropertyAllowedForCategory("rango5", "contacto"), false);
+assert.equal(isPropertyAllowedForCategory("rango10", "contacto"), false);
+assert.equal(isPropertyAllowedForCategory("rangoGlobal", "contacto"), false);
+assert.equal(isPropertyAllowedForCategory("rango2", "agarre"), false);
+assert.equal(isPropertyAllowedForCategory("rango5", "agarre"), false);
+assert.equal(isPropertyAllowedForCategory("rango10", "proyectil"), true);
+assert.equal(isPropertyAllowedForCategory("rango5", "contraataque"), true);
+
+const smContactBadRange = new SpecialModel({ moveType: "inmediato", category: "contacto", properties: ["rango5"] });
+smContactBadRange.prepareDerivedData();
+assert.ok(smContactBadRange.validationWarnings.some((w) => w.includes("Rango (2 casillas)")));
+
+const smUniqueTags = new SpecialModel({ moveType: "inmediato", category: "proyectil", properties: ["rango5"] });
+smUniqueTags.prepareDerivedData();
+assert.equal(smUniqueTags.computedTags.length, new Set(smUniqueTags.computedTags).size, "computedTags no debe tener duplicados");
+
+assert.equal(actorDirCallbacks.length, 1, "Debe registrarse el hook de optimización renderActorDirectory");
+
+// 12. Estructura de repositorio v0.4.2 (Manifiesto Foundry 1.4.2): manifiesto, idioma, estilos, plantillas sin <style> y 0 emojis
 const sysJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "system.json"), "utf8"));
 const pkgJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "package.json"), "utf8"));
 const langJson = JSON.parse(fs.readFileSync(path.join(sysRoot, "lang/es.json"), "utf8"));
 
-assert.equal(sysJson.version, "1.4.1");
-assert.equal(pkgJson.version, "1.4.1");
+assert.equal(sysJson.version, "1.4.2");
+assert.equal(pkgJson.version, "1.4.2");
 assert.equal(sysJson.initiative, "0");
 assert.ok(sysJson.documentTypes?.Item?.perk, "system.json debe registrar Item.perk");
 assert.ok(Array.isArray(sysJson.packs) && sysJson.packs.some((p) => p.name === "perks" && p.path === "packs/perks"));
@@ -759,7 +782,8 @@ assert.ok(!fs.existsSync(path.join(sysRoot, "templates/special-move-sheet.hbs"))
 assert.ok(fs.existsSync(path.join(sysRoot, "packs/perks/.gitkeep")));
 
 const actorTpl = fs.readFileSync(path.join(sysRoot, "templates/actor/actor-sheet.hbs"), "utf8");
-for (const expected of ['data-tab="character"', 'data-tab="actions"', 'data-tab="specials"', 'data-tab="skills"', 'data-tab="perks"', 'data-tab="biography"', "openPerkBrowser", "openPerkCompendium", "system.biography.height", "system.biography.nationality", "system.biography.backstory", "editSpecialImage", "Parada"]) {
+assert.ok(!actorTpl.includes("{{categoryLabel}}"), "actor-sheet.hbs no debe duplicar la etiqueta de categoría");
+for (const expected of ['data-tab="character"', 'data-tab="actions"', 'data-tab="specials"', 'data-tab="skills"', 'data-tab="perks"', 'data-tab="biography"', "openPerkBrowser", "openPerkCompendium", "system.biography.height", "system.biography.nationality", "system.biography.backstory", "editSpecialImage", "Parada", 'loading="lazy" decoding="async"']) {
   assert.ok(actorTpl.includes(expected), `templates/actor/actor-sheet.hbs falta ${expected}`);
 }
 
@@ -779,7 +803,8 @@ for (const expected of ["data-perk-search", "buyPerk", "addPerkFree", "openCompe
 }
 
 const cssContent = fs.readFileSync(path.join(sysRoot, "styles/wings.css"), "utf8");
-for (const expected of [".application.wings.sheet .window-content", ".wor-sheet", ".wor-item-sheet", ".wor-perk-browser", ".wor-prop-dialog", ".wor-chat-card", ".wor-cond-note", ".wor-chat-btn--followup", "#eab308", "#7e22ce"]) {
+assert.ok(!cssContent.includes("@import url("), "styles/wings.css no debe incluir @import externo bloqueante");
+for (const expected of [".application.wings.sheet .window-content", ".directory-item.actor", ".wor-sheet", ".wor-item-sheet", ".wor-perk-browser", ".wor-prop-dialog", ".wor-prop-dialog .wor-prop-picker", "color: #171d27;", ".wor-chat-card", ".wor-cond-note", ".wor-chat-btn--followup", "#eab308", "#7e22ce"]) {
   assert.ok(cssContent.includes(expected), `styles/wings.css falta ${expected}`);
 }
 
@@ -823,4 +848,4 @@ for (const filePath of filesToAudit) {
   }
 }
 
-console.log("ALL WINGS OF RELIENCE v0.4.1 (MANIFEST 1.4.1) CHECKS PASSED!");
+console.log("ALL WINGS OF RELIENCE v0.4.2 (MANIFEST 1.4.2) CHECKS PASSED!");

@@ -10,6 +10,7 @@ import {
   registerChatHooks,
   registerCombatHooks,
   registerHotbarHooks,
+  registerPerformanceHooks,
   rollSpecialMoveMacro,
   syncCharacterTokens,
   useUniversalActionMacro
@@ -92,3 +93,4 @@ Hooks.once("ready", async () => {
 registerCombatHooks();
 registerChatHooks();
 registerHotbarHooks();
+registerPerformanceHooks();

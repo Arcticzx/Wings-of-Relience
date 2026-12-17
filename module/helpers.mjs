@@ -83,6 +83,28 @@ export function countPerk(perks, key) {
 }
 
 /**
+ * Determina si una propiedad de Movimiento Especial está permitida para una categoría dada.
+ * - Agarre (Command Grab): bloquea propiedades de Área/Rango y Rompeguardias.
+ * - Contacto: bloquea propiedades de Rango mayores a 2 casillas (solo admite `rango2`).
+ */
+export function isPropertyAllowedForCategory(propKey, category) {
+  const key = normalizePropertyKey(propKey);
+  const meta = WINGS_CONFIG.specialMoveProperties[key];
+  if (!meta) return false;
+
+  const activeCategory = category || "contacto";
+  if (activeCategory === "agarre") {
+    if (meta.isRange || meta.category === "Área" || key === "rompeguardias") {
+      return false;
+    }
+  }
+  if (activeCategory === "contacto" && meta.isRange) {
+    return key === "rango2";
+  }
+  return true;
+}
+
+/**
  * Evalúa puntaje, categoría efectiva, costo de PA, daño base y advertencias de compatibilidad
  * para un Movimiento Especial.
  */
@@ -159,6 +181,9 @@ export function evaluateSpecialMoveBalance(moveType, category, propertyKeys, isP
       warnings.push("Las propiedades de Área/Rango no son compatibles con Agarre (Command Grab).");
     }
   }
+  if (effectiveCategory === "contacto" && validKeys.some((k) => Boolean(propMap[k]?.isRange) && k !== "rango2")) {
+    warnings.push("La categoría Contacto solo puede adquirir 'Rango (2 casillas)' (Rango 5, 10 y Global están bloqueados).");
+  }
   if (effectiveCategory === "contraataque" && validKeys.includes("encadenable")) {
     warnings.push("'Encadenable' no es compatible con la categoría Contraataque.");
   }
@@ -220,6 +245,6 @@ export function evaluateSpecialMoveBalance(moveType, category, propertyKeys, isP
     isInofensivo,
     warnings,
     conditionalNotes,
-    computedTags
+    computedTags: [...new Set(computedTags)]
   };
 }

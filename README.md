@@ -1,6 +1,6 @@
 # The Wings of Relience (Foundry VTT v14)
 
-**Versión oficial: `0.4.1`** *(Manifiesto Foundry: `1.4.1` para compatibilidad de actualización)*.
+**Versión oficial: `0.4.2`** *(Manifiesto Foundry: `1.4.2` para compatibilidad de actualización)*.
 
 Sistema de rol táctico estilo **Beat'em up / Fighting Games** ambientado en el setting post-cyberpunk de Firenthyz, construido con APIs nativas de **Foundry VTT v14** (`TypeDataModel`, `ActorSheetV2`, `ItemSheetV2`, `HandlebarsApplicationMixin`) sin pasos de compilación ni bundlers.
 

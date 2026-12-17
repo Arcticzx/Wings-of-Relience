@@ -107,24 +107,37 @@ export class WingsActorDataModel extends TypeDataModel {
       }
     }
 
-    const itemPerkKeys = this.parent?.items
-      ? [...this.parent.items.values()]
-          .filter((i) => i.type === "perk")
-          .map((i) => i.system?.perkKey)
-          .filter(Boolean)
-      : [];
-    const legacyPerkKeys = Array.isArray(this.perks) ? this.perks : [];
-    const perks = [...itemPerkKeys, ...legacyPerkKeys];
+    const perks = [];
+    const perkCounts = new Map();
+    if (this.parent?.items) {
+      const itemsIter = typeof this.parent.items.values === "function"
+        ? this.parent.items.values()
+        : this.parent.items;
+      for (const item of itemsIter) {
+        if (item?.type !== "perk") continue;
+        const key = item.system?.perkKey;
+        if (!key) continue;
+        perks.push(key);
+        perkCounts.set(key, (perkCounts.get(key) || 0) + 1);
+      }
+    }
+    if (Array.isArray(this.perks)) {
+      for (const key of this.perks) {
+        if (!key) continue;
+        perks.push(key);
+        perkCounts.set(key, (perkCounts.get(key) || 0) + 1);
+      }
+    }
     this.activePerkKeys = perks;
-    const hasRobusto = perks.includes("robusto");
-    const hasPasoLigero = perks.includes("pasoLigero");
-    const hasEspiritu = perks.includes("espirituDeLucha");
-    const hasConstruido = perks.includes("construidoDiferente");
-    const hasEscudero = perks.includes("escudero");
-    const hasReflejos = perks.includes("reflejos");
-    const polifaceticoCount = countPerk(perks, "polifacetico");
-    const aprendizajeCount = Math.min(3, countPerk(perks, "aprendizaje"));
-    const audazCount = Math.min(3, countPerk(perks, "audaz"));
+    const hasRobusto = perkCounts.has("robusto");
+    const hasPasoLigero = perkCounts.has("pasoLigero");
+    const hasEspiritu = perkCounts.has("espirituDeLucha");
+    const hasConstruido = perkCounts.has("construidoDiferente");
+    const hasEscudero = perkCounts.has("escudero");
+    const hasReflejos = perkCounts.has("reflejos");
+    const polifaceticoCount = perkCounts.get("polifacetico") || 0;
+    const aprendizajeCount = Math.min(3, perkCounts.get("aprendizaje") || 0);
+    const audazCount = Math.min(3, perkCounts.get("audaz") || 0);
 
     this.resources.hp.max = WINGS_CONFIG.derivedStats.calcMaxHP(this.attributes, hasRobusto);
     this.resources.pa.max = WINGS_CONFIG.derivedStats.calcMaxPA(this.archetype, hasEspiritu);

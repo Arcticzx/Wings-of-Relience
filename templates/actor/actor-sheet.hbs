@@ -88,7 +88,7 @@
     </div>
 
     <!-- ESTADO DE COMBO -->
-    <label class="wor-combo-box">
+    <label class="wor-combo-box {{#if system.combat.inCombo}}is-active{{/if}}">
       <input type="checkbox" name="system.combat.inCombo" {{#if system.combat.inCombo}}checked{{/if}}/>
       <div>
         <strong>{{#if system.combat.inCombo}}EN COMBO ({{system.combat.comboHits}} golpes){{else}}En Combo{{/if}}</strong>
@@ -151,7 +151,7 @@
         <div class="wor-sec">
           <div class="wor-char-top">
             <div class="wor-portrait-box">
-              <img src="{{actor.img}}" data-action="editImage" data-field="img" alt="{{actor.name}}" title="Haz clic para cambiar la imagen"/>
+              <img src="{{actor.img}}" data-action="editImage" data-field="img" alt="{{actor.name}}" title="Haz clic para cambiar la imagen" decoding="async"/>
               <span class="wor-portrait-cap">Retrato</span>
             </div>
 
@@ -317,7 +317,7 @@
             <div class="wor-action-card wor-action-card--spec">
               <div>
                 <div class="wor-cover-box">
-                  <img src="{{img}}" alt="{{name}}"/>
+                  <img src="{{img}}" alt="{{name}}" loading="lazy" decoding="async"/>
                   <button type="button" class="wor-cover-edit" data-action="editSpecialImage" data-item-id="{{id}}" title="Cambiar portada">Portada</button>
                 </div>
                 <div class="wor-card-head">
@@ -325,7 +325,6 @@
                   <span class="wor-pa-pill {{#if discounted}}wor-pa-pill--disc{{else}}{{#unless effectiveCost}}wor-pa-pill--free{{/unless}}{{/if}}">{{effectiveCost}} PA</span>
                 </div>
                 <div class="wor-tags">
-                  <span class="wor-tag">{{categoryLabel}}</span>
                   <span class="wor-tag">{{system.balance.label}} ({{system.balance.clampedPoints}})</span>
                   {{#each system.computedTags as |tag|}}<span class="wor-tag">{{tag}}</span>{{/each}}
                 </div>
@@ -435,7 +434,7 @@
             {{#each ownedPerks}}
             <div class="wor-perk-item">
               <div class="wor-perk-main">
-                <img class="wor-perk-thumb" src="{{img}}" alt="{{label}}"/>
+                <img class="wor-perk-thumb" src="{{img}}" alt="{{label}}" loading="lazy" decoding="async"/>
                 <div>
                   <div class="wor-perk-title-row">
                     {{#if itemId}}

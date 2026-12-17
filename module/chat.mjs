@@ -13,7 +13,7 @@ export function renderTagsHtml(tags) {
  */
 export function renderCoverHtml(img, title = "") {
   if (!img || img.endsWith("item-bag.svg")) return "";
-  return `<div class="wor-chat-cover"><img src="${img}" alt="${title}"/></div>`;
+  return `<div class="wor-chat-cover"><img src="${img}" alt="${title}" loading="lazy" decoding="async"/></div>`;
 }
 
 /**

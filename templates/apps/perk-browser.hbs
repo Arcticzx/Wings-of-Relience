@@ -42,7 +42,7 @@
       {{#each perks}}
       <article class="wor-pb-card {{#if isOwned}}is-owned{{/if}}" data-search="{{searchText}}" {{#if hiddenBySearch}}hidden{{/if}}>
         <div class="wor-pb-card-top">
-          <img class="wor-pb-icon" src="{{img}}" alt="{{name}}"/>
+          <img class="wor-pb-icon" src="{{img}}" alt="{{name}}" loading="lazy" decoding="async"/>
           <div class="wor-pb-card-info">
             <h3 class="wor-pb-card-name">
               {{#if uuid}}

@@ -1,5 +1,5 @@
 import { WINGS_CONFIG } from "../config.mjs";
-import { formatPoints, normalizePropertyKey } from "../helpers.mjs";
+import { formatPoints, isPropertyAllowedForCategory, normalizePropertyKey } from "../helpers.mjs";
 import { openSheetImagePicker } from "./image-picker.mjs";
 
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -62,16 +62,18 @@ export class WingsSpecialMoveSheet extends HandlebarsApplicationMixin(ItemSheetV
 
     context.propertySlots = Array.from({ length: maxSlots }, (_, idx) => {
       const selectedKey = props[idx] || "";
-      const categories = categoryOrder.map((cat) => ({
-        category: cat,
-        options: Object.entries(WINGS_CONFIG.specialMoveProperties)
-          .filter(([, meta]) => meta.category === cat)
-          .map(([key, meta]) => ({
-            key,
-            label: `${meta.label} (${formatPoints(meta.points)})`,
-            selected: selectedKey === key
-          }))
-      }));
+      const categories = categoryOrder
+        .map((cat) => ({
+          category: cat,
+          options: Object.entries(WINGS_CONFIG.specialMoveProperties)
+            .filter(([key, meta]) => meta.category === cat && (selectedKey === key || isPropertyAllowedForCategory(key, activeCat)))
+            .map(([key, meta]) => ({
+              key,
+              label: `${meta.label} (${formatPoints(meta.points)})`,
+              selected: selectedKey === key
+            }))
+        }))
+        .filter((catGroup) => catGroup.options.length > 0);
       return {
         index: idx,
         slotNumber: idx + 1,
@@ -102,6 +104,7 @@ export class WingsSpecialMoveSheet extends HandlebarsApplicationMixin(ItemSheetV
     const data = super._prepareSubmitData(event, form, formData, updateData);
     const raw = formData.object;
     const nextMoveType = data.system?.moveType || this.document.system.moveType;
+    const nextCategory = data.system?.category || this.document.system.effectiveCategory || this.document.system.category || "contacto";
     const maxProps = nextMoveType === "libre"
       ? WINGS_CONFIG.specialMoveBalanceRules.maxPropsLibre
       : WINGS_CONFIG.specialMoveBalanceRules.maxPropsDefault;
@@ -114,10 +117,15 @@ export class WingsSpecialMoveSheet extends HandlebarsApplicationMixin(ItemSheetV
     const counts = {};
     const cleanedProps = [];
     let warnedDuplicate = false;
+    let warnedCategory = false;
 
     for (const rawKey of rawSlots) {
       const key = normalizePropertyKey(rawKey);
       if (!key || !WINGS_CONFIG.specialMoveProperties[key]) continue;
+      if (!isPropertyAllowedForCategory(key, nextCategory)) {
+        warnedCategory = true;
+        continue;
+      }
       if (cleanedProps.length >= maxProps) break;
       counts[key] = (counts[key] || 0) + 1;
       if (counts[key] > WINGS_CONFIG.specialMoveBalanceRules.maxDuplicateProp) {
@@ -127,6 +135,9 @@ export class WingsSpecialMoveSheet extends HandlebarsApplicationMixin(ItemSheetV
       cleanedProps.push(key);
     }
 
+    if (warnedCategory) {
+      ui.notifications.warn("Se eliminaron propiedades de Rango/Área no permitidas para esta categoría (Contacto solo admite Rango 2; Agarre no admite Rango).");
+    }
     if (warnedDuplicate) {
       ui.notifications.warn("No puedes colocar la misma propiedad más de 2 veces en un Movimiento Especial.");
     }

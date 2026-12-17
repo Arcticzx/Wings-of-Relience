@@ -2,6 +2,13 @@
 
 Todos los cambios relevantes de **The Wings of Relience** se documentan en este archivo bajo el esquema pre-1.0 (`0.X.Y`).
 
+## [0.4.2] - 2026-12-17 (Manifiesto Foundry: 1.4.2)
+### Correcciones de Rendimiento, Diálogo y Reglas de Movimientos Especiales
+- **Rendimiento del panel de Actores**: Eliminado `@import` externo bloqueante, añadidos `content-visibility: auto` en `.directory-item.actor` y `loading="lazy" decoding="async"` en miniaturas/portadas (incluyendo hook `renderActorDirectory`), reemplazados selectores `:has()` y `filter` costosos, optimizado `prepareDerivedData()` a un único recorrido y sincronizados los tokens al iniciar por lotes (`Actor.updateDocuments` / `scene.updateEmbeddedDocuments`).
+- **Contraste del selector de `Propiedad`**: Forzado fondo claro `#f1f3f6`/`#ffffff` y texto oscuro `#171d27` en `.wor-prop-dialog` para evitar texto crema invisible sobre fondo blanco en tema oscuro.
+- **Etiquetas únicas en Movimientos Especiales**: Eliminada la etiqueta duplicada de categoría en las tarjetas de la ficha y deduplicado `computedTags`.
+- **Bloqueo de Rango en Contacto y Agarre**: `Agarre` bloquea todas las propiedades de Rango/Área, y `Contacto` solo permite `Rango (2 casillas)` (`rango2`), ocultando `Rango 5`, `Rango 10` y `Global` en los desplegables y validando al guardar.
+
 ## [0.4.1] - 2026-12-14 (Manifiesto Foundry: 1.4.1)
 ### Correcciones de Playtest
 - **Retratos, portadas e iconos editables (`editImage`)**: Añadida la acción `editImage` (`openSheetImagePicker`) en `WingsActorSheet`, `WingsSpecialMoveSheet` y `WingsPerkSheet` para abrir el FilePicker de Foundry V14 al hacer clic en retratos, portadas o iconos.
